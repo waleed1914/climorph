@@ -1,0 +1,1160 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CLIMORPH Circle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: mint frame; name header; main wall panel (3D); bottom row = preferences (left) + live data (right) */
+:root{
+  --frame:#000;
+  --bg:#000;
+  --fg:#fff;
+  --muted:#9a9a9a;
+  --accent:#9cf9ea;
+  --line:rgba(255,255,255,.16);
+  --cell:rgba(255,255,255,.07);
+  --well:rgba(255,255,255,.04);
+  --display:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  --body:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:#000;color:var(--fg);font-family:var(--body);font-size:14px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+.frame{box-sizing:border-box;height:100vh;height:100dvh;padding:0;display:flex}
+.board{flex:1;min-width:0;min-height:0;background:#000;display:grid;grid-template-columns:57fr 43fr;grid-template-rows:auto minmax(0,1fr) clamp(290px,38vh,360px);gap:10px;padding:0 16px 16px}
+.top{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 6px 2px;color:#fff;flex-wrap:wrap}
+.top h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(22px,2.4vw,30px);line-height:1;letter-spacing:-.01em}
+.top .spec{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.pane{background:var(--bg);min-width:0;min-height:0;position:relative;border:1px solid var(--line);border-radius:14px}
+.pane .plabel{margin:0 0 12px;font-size:12px;letter-spacing:.02em;color:var(--muted)}
+.wall{grid-column:1/-1;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.wall .plabel{position:absolute;left:22px;top:20px;pointer-events:none;z-index:1}
+.prefs{overflow:hidden;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.prefs .plabel{margin:0}
+.data{overflow-y:auto;overscroll-behavior:contain;padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.data .plabel{margin:0}
+.modes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;flex:none}
+.grid.sq .cell{border-radius:3px;transform:scale(.78)}
+
+.brush button{min-width:46px;font-size:18px}
+.brush button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.cmp{flex:1;min-height:0;display:flex;gap:16px}
+.grid{flex:none;height:100%;aspect-ratio:10/6;max-width:58%;box-sizing:border-box;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(6,1fr);gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--well);align-self:flex-start}
+.cside{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.cside input[type=range]{height:30px}
+.cside .btns{gap:6px}
+.cside .btns{flex-wrap:nowrap}
+.cside .btns button{padding:0 4px;flex:1 1 0;min-width:0;min-height:42px;font-size:13px}
+.cside .brush button{flex:1 1 0;padding:0}
+#playSeq[aria-pressed="true"]{background:var(--accent);color:#000;border-color:var(--accent)}
+.cell{height:100%;width:auto;aspect-ratio:1;justify-self:center;align-self:center;box-sizing:border-box;border-radius:50%;background:var(--cell);border:1px solid var(--line);position:relative;cursor:crosshair;overflow:hidden}
+.cell i{position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:var(--accent);pointer-events:none;transition:transform .12s}
+.modes button{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.modes button:hover{color:var(--fg)}
+.modes button[aria-selected="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.row{display:flex;flex-direction:column;gap:2px}
+.row label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);letter-spacing:.02em}
+.row output{font-family:var(--mono);color:var(--fg);font-size:14px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0;touch-action:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--accent);margin-top:-12px;border:0}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{font:500 14px/1 var(--body);color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:0 16px;cursor:pointer}
+.btns button:hover{border-color:var(--accent);color:var(--accent)}
+.btns button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.hint{margin:0;font-size:12px;line-height:1.45;color:var(--muted);max-width:60ch}
+/* sun date steppers */
+.when{display:grid;grid-template-columns:.7fr 1fr 1fr 1.1fr;gap:8px}
+.step.fixed div{display:flex;height:46px;justify-content:center}
+.step{display:flex;flex-direction:column;gap:5px;min-width:0}
+.step span{font-size:12px;color:var(--muted)}
+.step div{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{height:46px;font:400 22px/1 var(--body);color:var(--fg);background:transparent;border:0;cursor:pointer}
+.step button:active{background:var(--accent);color:#000}
+.step b{text-align:center;font:500 16px/1 var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* live data */
+.clock{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 22px}
+.clock div{display:flex;flex-direction:column;gap:4px}
+.clock span,.tile span{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.clock b{font:400 clamp(24px,2.9vw,42px)/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--fg);transition:color .5s}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 16px;border-top:1px solid var(--line);padding-top:12px}
+.tile{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tile b{font:400 clamp(18px,1.7vw,24px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--fg);transition:color .5s;white-space:nowrap}
+.tile b small{font-size:.55em;color:var(--muted);margin-left:3px}
+.clock b.tick,.tile b.tick{color:var(--accent);transition:none}
+.readout{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--accent);border-top:1px solid var(--line);padding-top:10px;font-variant-numeric:tabular-nums;min-height:1.4em;margin-top:auto}
+.where{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (orientation:portrait) and (min-width:761px){
+  .board{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) clamp(290px,27vh,340px) clamp(180px,17vh,230px)}
+}
+@media (max-width:760px){
+  .cmp{flex-direction:column}
+  .grid{height:auto;width:100%;max-width:none}
+  body{overflow:auto}
+  .frame{height:auto;min-height:100dvh;padding:8px}
+  .board{grid-template-columns:1fr;grid-template-rows:auto 58vh auto auto;padding:0 10px 10px;gap:10px}
+  .prefs{max-height:70vh}
+  .clock{grid-template-columns:repeat(2,auto)}
+  .modes{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+
+
+<div class="frame"><main class="board">
+
+<header class="top">
+  <h1>CLIMORPH</h1>
+  <p class="spec">Living with Climate · Circle form · Ø 1.5 ft concave disks · Wall 17 × 11 ft · 60 units in 5 bays</p>
+</header>
+
+<section class="pane wall" id="wallPane" aria-label="Main wall area">
+  <canvas id="c" tabindex="0" aria-label="3D model of the CLIMORPH kinetic wall, circle form"></canvas>
+</section>
+
+<section class="pane prefs" aria-label="Select your preference">
+  <p class="plabel">Select your preference</p>
+  <div class="modes" role="tablist">
+    <button role="tab" data-mode="sun" aria-selected="true">Sun</button>
+    <button role="tab" data-mode="wind" aria-selected="false">Wind</button>
+    <button role="tab" data-mode="rain" aria-selected="false">Rain</button>
+    <button role="tab" data-mode="heat" aria-selected="false">Heat</button>
+    <button role="tab" data-mode="spin" aria-selected="false" class="sq-only">Spin</button>
+    <button role="tab" data-mode="audience" aria-selected="false">Visitor</button>
+    <button role="tab" data-mode="compose" aria-selected="false">Compose</button>
+  </div>
+  <div class="panel" id="p-sun">
+    <div class="when">
+      <div class="step fixed"><span>Year</span><div><b id="sunYear">2025</b></div></div>
+      <div class="step"><span>Month</span><div><button type="button" data-step="month" data-n="-1" aria-label="Previous month">−</button><b id="sunMonth"></b><button type="button" data-step="month" data-n="1" aria-label="Next month">+</button></div></div>
+      <div class="step"><span>Day</span><div><button type="button" data-step="day" data-n="-1" aria-label="Previous day">−</button><b id="sunDay"></b><button type="button" data-step="day" data-n="1" aria-label="Next day">+</button></div></div>
+      <div class="step"><span>Time</span><div><button type="button" data-step="hour" data-n="-1" aria-label="One hour earlier">−</button><b id="sunClock"></b><button type="button" data-step="hour" data-n="1" aria-label="One hour later">+</button></div></div>
+    </div>
+    <div class="row"><output id="sunTimeOut" hidden></output>
+      <input type="range" id="sunTime" min="0" max="24" step="0.05" value="9.5" aria-label="Time of day"></div>
+    <div class="btns brush" role="group" aria-label="Play">
+      <button type="button" data-play="day" aria-pressed="true">Play day</button>
+      <button type="button" data-play="year" aria-pressed="false">Play year</button>
+      <button type="button" data-play="off" aria-pressed="false">Pause</button>
+      <button type="button" id="sunNow">Now</button>
+    </div>
+  </div>
+
+  <div class="panel" id="p-wind" hidden>
+    <div class="row"><label for="windSpeed">Wind speed <output id="windSpeedOut"></output></label>
+      <input type="range" id="windSpeed" min="0" max="25" step="0.5" value="8"></div>
+    <div class="row"><label for="windDir">Wind from <output id="windDirOut"></output></label>
+      <input type="range" id="windDir" min="0" max="359" step="1" value="240"></div>
+  </div>
+
+  <div class="panel" id="p-rain" hidden>
+    <div class="row"><label for="rainRate">Rainfall <output id="rainRateOut"></output></label>
+      <input type="range" id="rainRate" min="0" max="50" step="1" value="18"></div>
+    <div class="row"><label for="rainSlant">Rain slant <output id="rainSlantOut"></output></label>
+      <input type="range" id="rainSlant" min="-40" max="40" step="1" value="12"></div>
+  </div>
+
+  <div class="panel" id="p-heat" hidden>
+    <div class="row"><label for="heatTemp">Air temperature <output id="heatTempOut"></output></label>
+      <input type="range" id="heatTemp" min="0" max="45" step="0.5" value="32"></div>
+  </div>
+
+  <div class="panel" id="p-spin" hidden>
+    <div class="row"><label for="spinRpm">Spin speed <output id="spinRpmOut"></output></label>
+      <input type="range" id="spinRpm" min="-30" max="30" step="1" value="8"></div>
+    <div class="btns brush" role="group" aria-label="Spin pattern">
+      <button type="button" data-spin="unison" aria-pressed="false">Unison</button>
+      <button type="button" data-spin="wave" aria-pressed="true">Wave</button>
+      <button type="button" data-spin="counter" aria-pressed="false">Counter</button>
+      <button type="button" data-spin="ripple" aria-pressed="false">Ripple</button>
+    </div>
+  </div>
+
+  <div class="panel" id="p-audience" hidden>
+    <div class="btns">
+      <button type="button" data-gesture="ripple">Ripple</button>
+      <button type="button" data-gesture="sweep">Sweep</button>
+      <button type="button" data-gesture="spiral">Spiral</button>
+    </div>
+  </div>
+
+  <div class="panel" id="p-compose" hidden>
+    <div class="cmp">
+      <div class="grid" id="grid" role="group" aria-label="Draw a pose, 10 by 6 disks, white side"></div>
+      <div class="cside">
+        <div class="btns brush" role="group" aria-label="Brush direction">
+          <button type="button" data-brush="up" aria-pressed="true" title="Face up">↑</button>
+          <button type="button" data-brush="down" aria-pressed="false" title="Face down">↓</button>
+          <button type="button" data-brush="left" aria-pressed="false" title="Face left">←</button>
+          <button type="button" data-brush="right" aria-pressed="false" title="Face right">→</button>
+          <button type="button" data-brush="flat" aria-pressed="false" title="Face forward">•</button>
+        </div>
+        <div class="btns">
+          <button type="button" data-fill="wave">Wave</button>
+          <button type="button" data-fill="rings">Rings</button>
+          <button type="button" data-fill="checker">Checker</button>
+          <button type="button" data-fill="invert">Invert</button>
+        </div>
+        <div class="row"><label for="moveDur">Speed <output id="moveDurOut"></output></label>
+          <input type="range" id="moveDur" min="0.6" max="5" step="0.2" value="2.4" style="direction:rtl"></div>
+        <div class="btns">
+          <button type="button" id="playSeq" aria-pressed="false">Play</button>
+          <button type="button" id="clearSeq">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pane data" aria-label="Show data">
+  <p class="plabel">Show data</p>
+  <div class="clock" id="clock"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="readout" id="readout" aria-live="polite"></div>
+</section>
+
+</main></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  // ---------- Wall spec (world units = feet) ----------
+  // frame 204 × 120 in on a 12 in base (11 ft overall); 10 × 6 units on 20.4 × 20 in centres
+  const W = 17, H = 10, COLS = 10, ROWS = 6, R = 0.75;
+  const PX = W / COLS, PY = H / ROWS, BASE = 1.0;
+  const CY = BASE + H / 2;
+  // module: 1 in square steel tube cage, 5 in deep; one through-axle carries both disks
+  const TB = 1.5 / 12, FD = 3 / 12, ZF = 9.5 / 12, ZC = -ZF, BZ = ZC - ZF; // 1.5 in tube, 3 in deep posts, disks 9.5 in from the rod
+  const MAXA = 0.9; // ±52°, rim clears the frame
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Renderer / scene ----------
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+  scene.fog = new THREE.Fog(0x000000, 34, 80);
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  camera.position.set(-13, 6.5, 17);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.target.set(0, CY, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.minDistance = 7;
+  controls.maxDistance = 45;
+  controls.maxPolarAngle = Math.PI * 0.53;
+  controls.update();
+
+  // ---------- Hall ----------
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(220, 220),
+    new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.22, metalness: 0.35 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // ceiling truss lights
+  const ceilDots = new THREE.InstancedMesh(
+    new THREE.CircleGeometry(0.22, 12),
+    new THREE.MeshBasicMaterial({ color: 0xfff1dd }),
+    120
+  );
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  let ci = 0;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 10; j++) {
+    m4.compose(new THREE.Vector3(-55 + i * 10, 26, -40 + j * 8), q, new THREE.Vector3(1, 1, 1));
+    ceilDots.setMatrixAt(ci++, m4);
+  }
+  scene.add(ceilDots);
+
+  // ---------- Base sled (bays bolt down onto it) ----------
+  const steel = new THREE.MeshStandardMaterial({ color: 0x575c62, metalness: 0.7, roughness: 0.42 });
+  const sled = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, BASE - 0.3, FD + 0.5), steel);
+  sled.position.set(0, 0.3 + (BASE - 0.3) / 2, ZC);
+  sled.castShadow = sled.receiveShadow = true;
+  scene.add(sled);
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: 0.3, roughness: 0.7 });
+  [-W / 2, -W / 6, W / 6, W / 2].forEach(x => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 4.4), steel);
+    o.position.set(x, 0.175, ZC);
+    o.castShadow = o.receiveShadow = true;
+    scene.add(o);
+    [-2.0, 2.0].forEach(dz => {
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 20), footMat);
+      f.position.set(x, 0.025, ZC + dz);
+      scene.add(f);
+    });
+  });
+
+  // floor uplights, both faces
+  const upMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+  const spots = [];
+  [[1.15, 1.8, 0], [BZ - 1.15, BZ - 1.8, BZ]].forEach(([chipZ, lightZ, aimZ]) => {
+    for (let i = 0; i < 5; i++) {
+      const x = -W / 2 + 1.5 + i * (W - 3) / 4;
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.18), upMat);
+      chip.position.set(x, 0.025, chipZ);
+      scene.add(chip);
+      const sp = new THREE.SpotLight(0xffc98a, 2.2, 22, 0.66, 0.85, 1.2);
+      sp.position.set(x, 0.6, lightZ);
+      sp.target.position.set(x * 0.95, CY + 1.5, aimZ);
+      scene.add(sp, sp.target);
+      spots.push(sp);
+    }
+  });
+
+  const hemi = new THREE.HemisphereLight(0xfff3e6, 0x1a1714, 0.38);
+  scene.add(hemi);
+
+  const sky = new THREE.DirectionalLight(0xffe4be, 1.2);
+  sky.castShadow = true;
+  sky.shadow.mapSize.set(2048, 2048);
+  Object.assign(sky.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 90 });
+  sky.shadow.bias = -0.0006;
+  sky.target.position.set(0, CY, 0);
+  scene.add(sky, sky.target);
+
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffe3a8, fog: false }));
+  scene.add(orb);
+
+  // ---------- Disks ----------
+  const prof = [];
+  for (let i = 0; i <= 24; i++) { const r = R * i / 24; prof.push(new THREE.Vector2(r, 0.08 * (r / R) ** 2)); }
+  const dishGeo = new THREE.LatheGeometry(prof, 56);
+  dishGeo.rotateX(Math.PI / 2);
+  const rimGeo = new THREE.TorusGeometry(R, 0.016, 8, 56);
+  const whiteDisk = new THREE.MeshStandardMaterial({ color: 0xf4f1ec, metalness: 0.15, roughness: 0.34, side: THREE.DoubleSide });
+  const blackDisk = new THREE.MeshStandardMaterial({ color: 0x121110, metalness: 0.55, roughness: 0.28, side: THREE.DoubleSide });
+
+  // ---------- Face form (circle / square / stoma) ----------
+  const SHAPE = 'circle';
+  const CAN_SPIN = SHAPE === 'square';
+  let rollMotorGeo = null;
+  const poreDark = new THREE.MeshStandardMaterial({ color: 0x2a2623, roughness: 0.6, side: THREE.DoubleSide });
+  const poreLight = new THREE.MeshStandardMaterial({ color: 0xd6d0c6, roughness: 0.5, side: THREE.DoubleSide });
+  function lens(hh, hw) {
+    // vesica: two circular arcs meeting at top and bottom points
+    const Rv = (hh * hh + hw * hw) / (2 * hw), a = Math.atan2(hh, Rv - hw);
+    const s = new THREE.Shape();
+    s.absarc(hw - Rv, 0, Rv, -a, a, false);
+    s.absarc(Rv - hw, 0, Rv, Math.PI - a, Math.PI + a, false);
+    return s;
+  }
+  let faceGeo = null, poreGeo = null;
+  if (SHAPE === 'square') {
+    const h = 0.521 - 0.015, rr = 0.04, s = new THREE.Shape(); // 12.5 in square: diagonal clears the 18.5 in module
+    s.moveTo(-h + rr, -h); s.lineTo(h - rr, -h); s.quadraticCurveTo(h, -h, h, -h + rr);
+    s.lineTo(h, h - rr); s.quadraticCurveTo(h, h, h - rr, h);
+    s.lineTo(-h + rr, h); s.quadraticCurveTo(-h, h, -h, h - rr);
+    s.lineTo(-h, -h + rr); s.quadraticCurveTo(-h, -h, -h + rr, -h);
+    faceGeo = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 8 });
+  } else if (SHAPE === 'stoma') {
+    faceGeo = new THREE.ExtrudeGeometry(lens(0.735, 0.43), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 40 });
+    poreGeo = new THREE.ShapeGeometry(lens(0.44, 0.05), 24);
+  }
+  function buildFace(mat, poreMat) {
+    const g = new THREE.Group();
+    if (SHAPE === 'circle') {
+      const dish = new THREE.Mesh(dishGeo, mat);
+      dish.castShadow = dish.receiveShadow = true;
+      const rim = new THREE.Mesh(rimGeo, mat); rim.position.z = 0.08;
+      g.add(dish, rim);
+    } else {
+      const p = new THREE.Mesh(faceGeo, mat);
+      p.castShadow = p.receiveShadow = true;
+      g.add(p);
+      if (poreGeo) { const pore = new THREE.Mesh(poreGeo, poreMat); pore.position.z = 0.062; g.add(pore); }
+    }
+    return g;
+  }
+  const motorMat = new THREE.MeshStandardMaterial({ color: 0x8c96a0, metalness: 0.55, roughness: 0.35 });
+  const yokeMat = new THREE.MeshStandardMaterial({ color: 0xc27a3a, metalness: 0.4, roughness: 0.45 });
+  const axleMat = new THREE.MeshStandardMaterial({ color: 0xd9dde1, metalness: 0.9, roughness: 0.2 });
+  const boltMat = new THREE.MeshStandardMaterial({ color: 0xe0c27a, metalness: 0.85, roughness: 0.3 });
+
+  // merge simple geometries into one mesh (fewer draw calls)
+  function merge(list) {
+    const pos = [], nor = [];
+    list.forEach(([g, x = 0, y = 0, z = 0]) => {
+      const n = g.index ? g.toNonIndexed() : g;
+      n.translate(x, y, z);
+      pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array);
+    });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return out;
+  }
+  const cylX = (r, l, s = 16) => { const g = new THREE.CylinderGeometry(r, r, l, s); g.rotateZ(Math.PI / 2); return g; };
+  const cylZ = (r, l, s = 16) => { const g = new THREE.CylinderGeometry(r, r, l, s); g.rotateX(Math.PI / 2); return g; };
+
+  // unit on the row rod: tilt motor (fixed on the rod) turns a collar around the rod;
+  // pan motor on the collar turns a C-yoke that wraps above and below the rod; stubs carry both disks
+  const tiltGeo = merge([[cylX(0.085, 0.13, 20), 0.27, 0, 0], [cylX(0.1, 0.03, 20), 0.19, 0, 0]]);
+  const collarGeo = merge([
+    [cylX(0.11, 0.3, 24), 0, 0, 0],
+    [new THREE.CylinderGeometry(0.065, 0.065, 0.09, 18), 0, 0.17, 0],   // pan motor
+    [new THREE.CylinderGeometry(0.03, 0.03, 0.1, 10), 0, -0.17, 0],     // lower pivot pin
+  ]);
+  const YS = 0.28;
+  const yokeGeo = merge([
+    [new THREE.BoxGeometry(0.12, 0.025, YS * 2 + 0.025), 0, 0.23, 0],
+    [new THREE.BoxGeometry(0.12, 0.025, YS * 2 + 0.025), 0, -0.23, 0],
+    [new THREE.BoxGeometry(0.12, 0.485, 0.025), 0, 0, YS],
+    [new THREE.BoxGeometry(0.12, 0.485, 0.025), 0, 0, -YS],
+  ]);
+  const stubL = ZF - YS;
+  const axleGeo = merge([
+    [cylZ(0.032, stubL, 12), 0, 0, YS + stubL / 2], [cylZ(0.032, stubL, 12), 0, 0, -YS - stubL / 2],
+    [cylZ(0.09, 0.04, 20), 0, 0, ZF - 0.02], [cylZ(0.09, 0.04, 20), 0, 0, -ZF + 0.02],
+  ]);
+
+  const disks = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = -W / 2 + PX * (c + 0.5), y = BASE + PY * (r + 0.5);
+    const mat = whiteDisk.clone(), bmat = blackDisk.clone();
+    const root = new THREE.Group();             // unit centre on the row rod
+    const pitchG = new THREE.Group();           // collar, turned around the rod by the tilt motor
+    const yawG = new THREE.Group();             // C-yoke, turned by the pan motor on the collar
+    root.add(pitchG); pitchG.add(yawG);
+    const tilt = new THREE.Mesh(tiltGeo, motorMat);
+    root.add(tilt);
+    const collar = new THREE.Mesh(collarGeo, motorMat);
+    pitchG.add(collar);
+    const yoke = new THREE.Mesh(yokeGeo, yokeMat);
+    const axle = new THREE.Mesh(axleGeo, axleMat);
+    yawG.add(yoke, axle);
+    const fd = buildFace(mat, poreDark); fd.position.z = ZF;
+    const bd = buildFace(bmat, poreLight); bd.rotation.y = Math.PI; bd.position.z = -ZF;
+    const rollG = new THREE.Group();            // spin stage (square form): turns both panels in their own plane
+    yawG.add(rollG);
+    rollG.add(fd, bd);
+    if (CAN_SPIN) {
+      rollMotorGeo = rollMotorGeo || merge([[cylZ(0.06, 0.1, 20), 0, 0, ZF - 0.12], [cylZ(0.06, 0.1, 20), 0, 0, -ZF + 0.12]]);
+      const rm = new THREE.Mesh(rollMotorGeo, motorMat);
+      yawG.add(rm);
+      var rollMech = rm;
+    }
+    root.position.set(x, y, ZC);
+    scene.add(root);
+    disks.push({
+      root, yawG, pitchG, mat, bmat, x, y, r, c, bay: Math.floor(c / 2),
+      discMeshes: [fd, bd], mechMeshes: CAN_SPIN ? [tilt, collar, yoke, axle, rollMech] : [tilt, collar, yoke, axle],
+      u: (c / (COLS - 1)) * 2 - 1, v: (r / (ROWS - 1)) * 2 - 1,
+      rollG, roll: 0, vr: 0, heatAng: 0,
+      yaw: 0, pitch: 0, vy: 0, vp: 0, glow: 0
+    });
+  }
+  const diskAt = (r, c) => disks[r * COLS + c];
+
+  // ---------- Bay frames: 5 bays of 2 × 6 units, bolted side by side ----------
+  const NB = COLS / 2, BW = 2 * PX, GAP = 0.004;
+  const rodMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, metalness: 0.75, roughness: 0.35 });
+  const bays = [];
+  for (let b = 0; b < NB; b++) {
+    const px = BW / 2 - GAP - TB / 2, inner = BW - 2 * GAP - 2 * TB;
+    const frameGeo = merge([
+      [new THREE.BoxGeometry(TB, H, FD), -px, H / 2, 0], [new THREE.BoxGeometry(TB, H, FD), px, H / 2, 0],
+      [new THREE.BoxGeometry(inner, TB, FD), 0, H - TB / 2, 0], [new THREE.BoxGeometry(inner, TB, FD), 0, TB / 2, 0],
+    ]);
+    const rods = [], bolts = [];
+    for (let r = 0; r < ROWS; r++) {
+      const ry = PY * (r + 0.5);
+      rods.push([new THREE.BoxGeometry(inner, TB, TB), 0, ry, 0]);
+      // rod-end bolts through each post, on the outer face
+      [-1, 1].forEach(sx => [-FD / 4, FD / 4].forEach(bz => bolts.push([cylX(0.035, 0.03, 6), sx * (BW / 2 - GAP + 0.015), ry, bz])));
+    }
+    // base bolts at each post foot
+    [-px, px].forEach(bx => [-FD / 3, FD / 3].forEach(bz => bolts.push([new THREE.CylinderGeometry(0.035, 0.035, 0.03, 6), bx + (bx < 0 ? 0.12 : -0.12), TB + 0.015, bz])));
+    const g = new THREE.Group();
+    const fm = new THREE.Mesh(frameGeo, steel), rm = new THREE.Mesh(merge(rods), rodMat), bm = new THREE.Mesh(merge(bolts), boltMat);
+    [fm, rm].forEach(m => { m.castShadow = m.receiveShadow = true; });
+    g.add(fm, rm, bm);
+    g.userData.x0 = -W / 2 + BW * (b + 0.5);
+    g.position.set(g.userData.x0, BASE, ZC);
+    scene.add(g);
+    bays.push(g);
+  }
+  function placeModules(g) {
+    bays.forEach((bg, b) => { bg.position.x = bg.userData.x0 + (b - (NB - 1) / 2) * g * 2.2; });
+    disks.forEach(d => { d.root.position.set(d.x + (d.bay - (NB - 1) / 2) * g * 2.2, d.y, ZC); });
+  }
+  placeModules(0);
+
+  // ---------- Particles (rain drops / wind streaks) ----------
+  const NP = 520;
+  const pPos = new Float32Array(NP * 6);
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  const pMat = new THREE.LineBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false });
+  scene.add(new THREE.LineSegments(pGeo, pMat));
+  const parts = Array.from({ length: NP }, () => ({ x: 0, y: -10, z: 0, vx: 0, vy: 0, on: false }));
+
+  // ---------- State ----------
+  const S = {
+    mode: 'sun',
+    sunTime: 9.5, play: reduce ? 'off' : 'day',
+    year: 2025, month: 11, day: 27,
+    windSpeed: 8, windDir: 240,
+    rainRate: 18, rainSlant: 12,
+    heatTemp: 32,
+    spinRpm: 8, spinPattern: 'wave',
+  };
+  const ripples = [];
+  const addRipple = (x, y, str = 1) => { ripples.push({ x, y, t0: clock, str }); if (ripples.length > 48) ripples.shift(); };
+
+  // ---------- Helpers ----------
+  const clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+  const QT = Math.PI / 2, wrapQ = x => x - QT * Math.round(x / QT); // a square looks the same every 90°
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const tmpV = new THREE.Vector3();
+  // ---------- Real sun position (NOAA solar equations) ----------
+  // Site: Oakville, Ontario. Wall face (+z) assumed to look due south; +x is east.
+  const SITE = { lat: 43.45, lon: -79.69, name: 'Oakville, ON · 43.45° N 79.69° W · wall faces south' };
+  const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  function nthSunday(y, m, n) { const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return 1 + ((7 - first) % 7) + (n - 1) * 7; }
+  function tzOffset(y, m, d) { // Eastern time: DST from 2nd Sunday of March to 1st Sunday of November
+    const k = m * 100 + d, a = 300 + nthSunday(y, 3, 2), b = 1100 + nthSunday(y, 11, 1);
+    return (k >= a && k < b) ? -4 : -5;
+  }
+  function solarCore(y, m, d, h) {
+    const tz = tzOffset(y, m, d);
+    const jd = (Date.UTC(y, m - 1, d) + (h - tz) * 3600e3) / 86400000 + 2440587.5;
+    const T = (jd - 2451545) / 36525;
+    const L0 = ((280.46646 + T * (36000.76983 + T * 0.0003032)) % 360 + 360) % 360;
+    const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+    const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+    const C = Math.sin(M * RAD) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * RAD) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * RAD) * 0.000289;
+    const om = 125.04 - 1934.136 * T;
+    const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * RAD);
+    const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
+    const eps = eps0 + 0.00256 * Math.cos(om * RAD);
+    const decl = Math.asin(Math.sin(eps * RAD) * Math.sin(lam * RAD));
+    const yv = Math.tan(eps * RAD / 2) ** 2;
+    const eot = 4 * DEG * (yv * Math.sin(2 * L0 * RAD) - 2 * e * Math.sin(M * RAD) + 4 * e * yv * Math.sin(M * RAD) * Math.cos(2 * L0 * RAD) - 0.5 * yv * yv * Math.sin(4 * L0 * RAD) - 1.25 * e * e * Math.sin(2 * M * RAD));
+    return { decl, eot, tz };
+  }
+  function sunAt(y, m, d, h) {
+    const { decl, eot, tz } = solarCore(y, m, d, h);
+    const lat = SITE.lat * RAD;
+    const ha = ((h * 60 + eot + 4 * SITE.lon - 60 * tz) / 4 - 180) * RAD;
+    const cz = clamp(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha), -1, 1);
+    const el = Math.PI / 2 - Math.acos(cz);
+    const az = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(decl) * Math.cos(lat)) * DEG + 180 + 360) % 360;
+    return { el, az, tz };
+  }
+  function sunDay(y, m, d) { // sunrise, sunset, solar noon (local hours), noon elevation
+    const { decl, eot, tz } = solarCore(y, m, d, 12);
+    const lat = SITE.lat * RAD;
+    const noon = (720 - 4 * SITE.lon - eot + tz * 60) / 60;
+    const c = Math.cos(90.833 * RAD) / (Math.cos(lat) * Math.cos(decl)) - Math.tan(lat) * Math.tan(decl);
+    const peak = 90 - SITE.lat + decl * DEG;
+    if (c > 1) return { rise: null, set: null, noon, len: 0, peak };
+    if (c < -1) return { rise: null, set: null, noon, len: 24, peak };
+    const h0 = Math.acos(c) * DEG / 15;
+    return { rise: noon - h0, set: noon + h0, noon, len: 2 * h0, peak };
+  }
+  function sunlight(el) { // clear-sky global sunlight on the ground, W/m²
+    if (el <= 0) return 0;
+    const deg = el * DEG, am = 1 / (Math.sin(el) + 0.50572 * Math.pow(deg + 6.07995, -1.6364));
+    return 1.1 * 1361 * Math.pow(0.7, Math.pow(am, 0.678)) * Math.sin(el);
+  }
+  function celestial(h) {
+    const s = sunAt(S.year, S.month, S.day, h);
+    if (s.el > -0.01) {
+      const v = new THREE.Vector3(Math.sin(s.az * RAD) * Math.cos(s.el), Math.max(s.el, 0.02), -Math.cos(s.az * RAD) * Math.cos(s.el)).normalize();
+      return { dir: v, day: true, el: s.el, az: s.az, inten: clamp(Math.sin(s.el) / 0.75, 0.08, 1) };
+    }
+    // night: follow a gentle moon arc across the front of the wall
+    const hh = ((h % 24) + 24) % 24, p = ((hh + 6) % 24) / 12;
+    const v = new THREE.Vector3(-Math.cos(p * Math.PI) * 1.1, Math.sin(p * Math.PI) * 0.95 + 0.05, 0.75).normalize();
+    return { dir: v, day: false, el: s.el, az: s.az, inten: Math.sin(clamp(p, 0, 1) * Math.PI) };
+  }
+  const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
+  const fmtTime = h => { const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60); return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; };
+
+  const warm = new THREE.Color(0xffc98a), cool = new THREE.Color(0xd9e4ff), hot = new THREE.Color(0xff8a3c);
+  const emberCol = new THREE.Color(1, 0.36, 0.08), brassCol = new THREE.Color(0.95, 0.72, 0.4);
+
+  // ---------- Mode targets ----------
+  function target(d, t, env) {
+    let yaw = 0, pitch = 0, glow = 0, roll = 0, rollRate = 0;
+    const m = S.mode;
+    if (m === 'sun') {
+      const lag = (d.u + 1) * 0.55 + (d.v + 1) * 0.15;
+      const cel = celestial(S.sunTime - lag);
+      tmpV.copy(cel.dir).multiplyScalar(cel.day ? 1 : 0.8).add({ x: 0, y: 0, z: 0.55 }).normalize();
+      yaw = Math.atan2(tmpV.x, tmpV.z);
+      pitch = -Math.asin(tmpV.y);
+    } else if (m === 'wind') {
+      const b = S.windDir * Math.PI / 180;
+      const along = -Math.sin(b), perp = Math.cos(b);
+      const sp = S.windSpeed / 25;
+      const gust = 0.6 + 0.4 * Math.sin(t * 0.7 + d.x * 0.12) * Math.sin(t * 1.31 + 0.4);
+      const amp = (0.06 + sp * 0.95) * gust;
+      const ph = (d.x * Math.sign(along || 1) * 0.55 + d.y * 0.12) - t * (1 + sp * 4) ;
+      yaw = amp * Math.sin(ph) * (0.35 + 0.65 * Math.abs(along));
+      pitch = amp * 0.55 * Math.sin(ph * 0.7 + 1.3) + perp * sp * 0.35 * gust;
+    } else if (m === 'rain') {
+      const k = S.rainRate / 50;
+      pitch = 0.18 + k * 0.45 + 0.04 * Math.sin(t * 2 + d.x);
+      yaw = (S.rainSlant / 40) * 0.35 + 0.03 * Math.sin(t * 1.4 + d.y * 0.8);
+    } else if (m === 'heat') {
+      const hf = S.heatTemp / 45;
+      const T = lerp(10, 3.6, hf);
+      const br = Math.sin(t * 2 * Math.PI / T);
+      let local = 0;
+      env.hot.forEach(hp => { local += Math.exp(-((d.x - hp.x) ** 2 + (d.y - hp.y) ** 2) / 10); });
+      local = Math.min(local, 1.2);
+      const amp = 0.08 + 0.55 * hf * (0.45 + local);
+      yaw = br * amp * d.u;
+      pitch = -br * amp * 0.45 * d.v - local * hf * 0.35;
+      glow = local * hf * (0.55 + 0.45 * br);
+    } else if (m === 'compose') {
+      const p = C.live[d.r * COLS + d.c];
+      yaw = p[0] * Math.PI / 180;
+      pitch = -p[1] * Math.PI / 180;
+      roll = (p[2] || 0) * Math.PI / 180 + C.spinAngle;
+      rollRate = C.liveSpin * Math.PI / 30;
+    } else if (m === 'spin') {
+      const w = S.spinRpm * Math.PI / 30, pat = S.spinPattern;
+      let dir = 1, ph = 0;
+      if (pat === 'wave') ph = d.x * 0.32;
+      else if (pat === 'counter') dir = (d.r + d.c) % 2 ? 1 : -1;
+      else if (pat === 'ripple') ph = -Math.hypot(d.x, d.y - CY) * 0.45;
+      roll = dir * w * t + ph;
+      rollRate = dir * w;
+      yaw = 0.07 * Math.sin(t * 0.6 + d.u * 2);
+      pitch = 0.05 * Math.sin(t * 0.5 + d.v * 2);
+    } else {
+      yaw = 0.14 * Math.sin(t * 0.8 + d.u * 1.6);
+      pitch = 0.09 * Math.sin(t * 0.6 + d.v * 2.1);
+    }
+    // underlying rhythm, always present
+    const rh = m === 'compose' ? 0.4 : 1;
+    yaw += rh * 0.035 * Math.sin(t * 0.5 + d.u * 2 + d.v);
+    pitch += rh * 0.025 * Math.sin(t * 0.43 + d.v * 2.4);
+
+    // visitor pulses
+    let rg = 0;
+    for (const rp of ripples) {
+      const age = t - rp.t0; if (age > 4.5) continue;
+      const dx = d.x - rp.x, dy = d.y - rp.y, dd = Math.hypot(dx, dy);
+      const ring = Math.exp(-((dd - age * 7.5) ** 2) / 2.6) * rp.str * (1 - age / 4.5);
+      yaw += ring * 0.95 * dx / (dd + 0.6);
+      pitch -= ring * 0.95 * dy / (dd + 0.6);
+      rg += ring;
+      roll += ring * 0.7;
+    }
+    if (CAN_SPIN) {
+      if (m === 'wind') roll += yaw * 0.6;
+      else if (m === 'heat') {
+        const hf = S.heatTemp / 45;
+        let local = 0;
+        env.hot.forEach(hp => { local += Math.exp(-((d.x - hp.x) ** 2 + (d.y - hp.y) ** 2) / 10); });
+        rollRate = hf * 0.7 * (0.25 + Math.min(local, 1.2));
+        d.heatAng += rollRate * env.dt;
+        roll += d.heatAng;
+      }
+    } else { roll = 0; rollRate = 0; }
+    return { yaw: clamp(yaw, -MAXA, MAXA), pitch: clamp(pitch, -MAXA, MAXA), glow, rg: Math.min(rg, 1), roll, rollRate };
+  }
+
+  // ---------- Particles ----------
+  let spawnAcc = 0;
+  function updateParticles(dt) {
+    const m = S.mode;
+    const rain = m === 'rain', wind = m === 'wind';
+    pMat.opacity = lerp(pMat.opacity, rain ? 0.55 : wind ? 0.22 * (S.windSpeed / 25 + 0.2) : 0, Math.min(1, dt * 3));
+    pMat.color.set(rain ? 0xcfe0ff : 0xf3e8d8);
+    let rate = 0;
+    if (rain) rate = S.rainRate * 9;
+    if (wind) rate = S.windSpeed * 5;
+    spawnAcc += rate * dt;
+    for (const p of parts) {
+      if (!p.on && spawnAcc >= 1) {
+        spawnAcc -= 1; p.on = true;
+        if (rain) {
+          const sl = Math.tan(S.rainSlant * Math.PI / 180);
+          p.vy = -(20 + Math.random() * 6); p.vx = -p.vy * sl;
+          p.x = (Math.random() - 0.5) * (W + 6) - sl * 8; p.y = H + BASE + 3 + Math.random() * 3; p.z = 0.15 + Math.random() * 0.7;
+          p.kind = 'rain';
+        } else {
+          const b = S.windDir * Math.PI / 180, along = -Math.sin(b) || 0.3;
+          p.vx = Math.sign(along) * (4 + S.windSpeed * 1.4) * (0.7 + Math.random() * 0.6); p.vy = (Math.random() - 0.5) * 0.6;
+          p.x = -Math.sign(along) * (W / 2 + 4 + Math.random() * 4); p.y = BASE + Math.random() * H; p.z = 0.6 + Math.random() * 3.5;
+          p.kind = 'wind';
+        }
+      }
+      if (!p.on) continue;
+      const py = p.y;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.kind === 'rain' && p.z < 0.9) {
+        // hit test row crossings
+        for (let r = 0; r < ROWS; r++) {
+          const ry = BASE + PY * (r + 0.5);
+          if (py > ry && p.y <= ry) {
+            const c = Math.round((p.x + W / 2) / PX - 0.5);
+            if (c >= 0 && c < COLS) {
+              const d = diskAt(r, c);
+              if (Math.abs(p.x - d.x) < R * 0.9) {
+                d.vp += 2.2 + Math.random() * 1.5;
+                d.vy += (Math.random() - 0.5) * 1.6;
+                if (Math.random() < 0.55) { p.on = false; break; }
+              }
+            }
+          }
+        }
+      }
+      if (p.y < 0 || Math.abs(p.x) > W / 2 + 12 || (p.kind === 'rain' && !rain) || (p.kind === 'wind' && !wind)) p.on = false;
+    }
+    for (let i = 0; i < NP; i++) {
+      const p = parts[i], o = i * 6;
+      if (!p.on) { pPos.fill(-99, o, o + 6); continue; }
+      const len = p.kind === 'rain' ? 0.022 : 0.12;
+      pPos[o] = p.x; pPos[o + 1] = p.y; pPos[o + 2] = p.z;
+      pPos[o + 3] = p.x - p.vx * len; pPos[o + 4] = p.y - p.vy * len; pPos[o + 5] = p.z;
+    }
+    pGeo.attributes.position.needsUpdate = true;
+  }
+
+  // ---------- Lighting per mode ----------
+  function updateLights(dt, t, env) {
+    const k = Math.min(1, dt * 2.5);
+    const m = S.mode;
+    let skyCol = new THREE.Color(0xfff0dc), skyI = 0.55, skyPos = new THREE.Vector3(6, 22, 14);
+    let spotCol = warm.clone(), spotI = 2.2, orbOn = false;
+    if (m === 'sun') {
+      const cel = celestial(S.sunTime);
+      orbOn = true;
+      skyPos.copy(cel.dir).multiplyScalar(32).add(new THREE.Vector3(0, CY, 0));
+      if (cel.day) { const e = cel.inten; skyCol.set(0xffd9a8).lerp(new THREE.Color(0xfff6e8), e); skyI = 0.6 + 1.6 * e; spotI = 1.3; orb.material.color.set(0xffdca0); }
+      else { skyCol.set(0xa9bcff); skyI = 0.35 + 0.35 * cel.inten; spotI = 1.0; spotCol = cool.clone(); orb.material.color.set(0xdfe6ff); }
+      orb.position.copy(cel.dir).multiplyScalar(44).add(new THREE.Vector3(0, CY, 0));
+    } else if (m === 'rain') { skyCol.set(0xbcc9da); skyI = 0.35; spotCol = new THREE.Color(0xe7ecf5); spotI = 1.7; }
+    else if (m === 'heat') { const hf = S.heatTemp / 45; spotCol = warm.clone().lerp(hot, hf); spotI = 1.8 + hf * 1.4; skyCol.set(0xffc69a); skyI = 0.4; }
+    else if (m === 'wind') { skyI = 0.5; spotI = 2.0; }
+    orb.visible = orbOn;
+    sky.color.lerp(skyCol, k); sky.intensity = lerp(sky.intensity, skyI, k);
+    sky.position.lerp(skyPos, k);
+    spots.forEach((s, i) => {
+      s.color.lerp(spotCol, k);
+      const flick = m === 'heat' ? 0.15 * Math.sin(t * 1.7 + i) : 0;
+      s.intensity = lerp(s.intensity, spotI + flick, k);
+    });
+  }
+
+  // ---------- Loop ----------
+  let clock = 0, last = performance.now(), readTimer = 0, yearAcc = 0;
+  const env = { hot: [{ x: 0, y: 0 }, { x: 0, y: 0 }] };
+  function frame(now) {
+    let dt = Math.min(0.033, (now - last) / 1000); last = now;
+    if (reduce) dt *= 0.5;
+    clock += dt;
+    const t = clock;
+
+    if (S.mode === 'sun' && S.play === 'day') {
+      S.sunTime += dt * 0.55;
+      if (S.sunTime >= 24) { S.sunTime -= 24; stepDate(1); }
+      ui.sunTime.value = S.sunTime;
+    } else if (S.mode === 'sun' && S.play === 'year') {
+      yearAcc += dt * 4; // four days per second: a full year in about 90 s
+      while (yearAcc >= 1) { yearAcc -= 1; stepDate(1); }
+    }
+    updateCompose(dt);
+    updateExplode(dt);
+    env.hot[0].x = Math.sin(t * 0.17) * W * 0.36; env.hot[0].y = CY + Math.sin(t * 0.23 + 1) * H * 0.32;
+    env.hot[1].x = Math.cos(t * 0.13 + 2) * W * 0.4; env.hot[1].y = CY + Math.cos(t * 0.19) * H * 0.3;
+
+    const kS = 13, cS = 5.2;
+    env.dt = dt;
+    for (const d of disks) {
+      const tg = target(d, t, env);
+      d.vy += (kS * (tg.yaw - d.yaw) - cS * d.vy) * dt;
+      d.vp += (kS * (tg.pitch - d.pitch) - cS * d.vp) * dt;
+      d.yaw += d.vy * dt; d.pitch += d.vp * dt;
+      d.yaw = clamp(d.yaw, -MAXA, MAXA); d.pitch = clamp(d.pitch, -MAXA, MAXA);
+      // tilt motor turns the collar around the rod, pan motor turns the yoke; both disks ride the same yoke
+      d.pitchG.rotation.x = d.pitch; d.yawG.rotation.y = d.yaw;
+      if (CAN_SPIN) {
+        // spin stage: feed-forward the commanded rate, spring toward the nearest square-symmetric angle
+        d.roll += tg.rollRate * dt;
+        const err = wrapQ(tg.roll - d.roll);
+        d.vr += (22 * err - 8 * d.vr) * dt;
+        d.roll += d.vr * dt;
+        d.rollG.rotation.z = d.roll;
+      }
+      d.glow = lerp(d.glow, tg.glow, Math.min(1, dt * 3));
+      d.mat.emissive.copy(emberCol).multiplyScalar(d.glow * 0.55).add(brassCol.clone().multiplyScalar(tg.rg * 0.35));
+      d.bmat.emissive.copy(d.mat.emissive);
+    }
+    updateParticles(dt);
+    updateLights(dt, t, env);
+
+    readTimer -= dt;
+    if (readTimer <= 0) { readTimer = 0.25; writeReadout(); showTime(); }
+
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- UI ----------
+  const $ = id => document.getElementById(id);
+  const ui = {
+    sunTime: $('sunTime'), sunTimeOut: $('sunTimeOut'), sunClock: $('sunClock'),
+    sunYear: $('sunYear'), sunMonth: $('sunMonth'), sunDay: $('sunDay'),
+    windSpeed: $('windSpeed'), windDir: $('windDir'), rainRate: $('rainRate'), rainSlant: $('rainSlant'), heatTemp: $('heatTemp'),
+    readout: $('readout')
+  };
+  const outs = {
+    windSpeed: v => `${v} m/s`, windDir: v => `${compass(v)} ${v}°`,
+    rainRate: v => `${v} mm/h`, rainSlant: v => `${v > 0 ? '+' : ''}${v}°`, heatTemp: v => `${v} °C`
+  };
+  Object.keys(outs).forEach(k => {
+    const el = ui[k], out = $(k + 'Out');
+    const sync = () => { S[k] = parseFloat(el.value); out.textContent = outs[k](S[k]); };
+    el.addEventListener('input', sync); sync();
+  });
+  function showTime() { ui.sunTimeOut.textContent = ui.sunClock.textContent = fmtTime(S.sunTime); }
+  ui.sunTime.addEventListener('input', () => { S.sunTime = parseFloat(ui.sunTime.value); showTime(); });
+  showTime();
+  // date steppers
+  function syncDateUI() {
+    ui.sunMonth.textContent = MONTHS[S.month - 1]; ui.sunDay.textContent = String(S.day).padStart(2, '0');
+  }
+  function stepDate(n) {
+    const t = new Date(Date.UTC(2025, S.month - 1, S.day + n)); // stays inside 2025: Dec 31 loops to Jan 1
+    S.year = 2025; S.month = t.getUTCMonth() + 1; S.day = t.getUTCDate();
+    syncDateUI();
+  }
+  function stepField(f, n) {
+    if (f === 'day') return stepDate(n);
+    if (f === 'hour') {
+      S.play = 'off'; syncPlay();
+      S.sunTime = ((Math.round(S.sunTime) + n) % 24 + 24) % 24;
+      ui.sunTime.value = S.sunTime; showTime(); return;
+    }
+    let m = S.month + n; if (m < 1) m = 12; if (m > 12) m = 1;
+    S.year = 2025; S.month = m; S.day = Math.min(S.day, daysIn(2025, m));
+    syncDateUI();
+  }
+  document.querySelectorAll('[data-step]').forEach(b => {
+    let hold = null, rep = null;
+    const go = () => { stepField(b.dataset.step, +b.dataset.n); renderData(); };
+    const stop = () => { clearTimeout(hold); clearInterval(rep); hold = rep = null; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); go(); hold = setTimeout(() => { rep = setInterval(go, 90); }, 420); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+  const playBtns = document.querySelectorAll('[data-play]');
+  const syncPlay = () => playBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.play === S.play)));
+  playBtns.forEach(b => b.addEventListener('click', () => { S.play = b.dataset.play; yearAcc = 0; syncPlay(); }));
+  $('sunNow').addEventListener('click', () => {
+    const n = new Date();
+    S.year = 2025; S.month = n.getMonth() + 1; S.day = Math.min(n.getDate(), daysIn(2025, S.month));
+    S.sunTime = n.getHours() + n.getMinutes() / 60; ui.sunTime.value = S.sunTime;
+    S.play = 'off'; syncPlay(); syncDateUI(); showTime(); renderData();
+  });
+  (() => { const n = new Date(); S.year = 2025; S.month = n.getMonth() + 1; S.day = Math.min(n.getDate(), daysIn(2025, S.month)); })();
+  syncDateUI(); syncPlay();
+
+  document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => {
+    S.mode = b.dataset.mode;
+    document.querySelectorAll('.modes button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    ['sun', 'wind', 'rain', 'heat', 'spin', 'audience', 'compose'].forEach(m => { $('p-' + m).hidden = m !== S.mode; });
+    writeReadout();
+  }));
+
+  function writeReadout() {
+    const m = S.mode;
+    let s = '';
+    if (m === 'sun') { const c = celestial(S.sunTime); s = c.day ? `DISKS FOLLOW THE SUN · ${fmtTime(S.sunTime)}` : `SUN BELOW HORIZON · DISKS FOLLOW THE MOON · ${fmtTime(S.sunTime)}`; }
+    else if (m === 'wind') s = `WIND · ${S.windSpeed} M/S FROM ${compass(S.windDir)} · ${S.windSpeed > 14 ? 'GUSTING' : S.windSpeed > 5 ? 'STEADY' : 'CALM'}`;
+    else if (m === 'rain') s = `RAIN · ${S.rainRate} MM/H · ${S.rainRate > 30 ? 'HEAVY' : S.rainRate > 8 ? 'MODERATE' : S.rainRate > 0 ? 'LIGHT' : 'DRY'}`;
+    else if (m === 'heat') s = `HEAT · ${S.heatTemp} °C · BREATH ${lerp(10, 3.6, S.heatTemp / 45).toFixed(1)} S`;
+    else if (m === 'spin') s = `SPIN · ${S.spinRpm} RPM · ${S.spinPattern.toUpperCase()}`;
+    else if (m === 'compose') s = C.playing ? `COMPOSE · LOOPING ${C.keys.length} POSES` : C.keys.length < 2 ? 'COMPOSE · DRAW ON THE GRID' : `COMPOSE · ${C.keys.length} POSES · PRESS PLAY`;
+    else s = `VISITOR · ${ripples.filter(r => clock - r.t0 < 4.5).length} ACTIVE PULSES`;
+    ui.readout.textContent = s;
+    renderData();
+  }
+
+  // ---------- Show data panel ----------
+  const clockEl = $('clock'), tilesEl = $('tiles');
+  let dataKey = '';
+  const hm = h => h == null ? '—' : fmtTime(((h % 24) + 24) % 24);
+  function diskStats() {
+    let p = 0, y = 0;
+    for (const d of disks) { p += d.pitch; y += d.yaw; }
+    return { tilt: -p / disks.length * DEG, turn: y / disks.length * DEG };
+  }
+  function setVal(el, v) { if (el.dataset.v !== v) { el.dataset.v = v; el.innerHTML = v; el.classList.add('tick'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('tick'))); } }
+  function renderData() {
+    if (!clockEl) return;
+    const m = S.mode;
+    const ds = diskStats();
+    let clockRows = [], tiles = [];
+    const u = (v, unit) => `${v}<small>${unit}</small>`;
+    if (m === 'sun') {
+      const s = sunAt(S.year, S.month, S.day, S.sunTime), sd = sunDay(S.year, S.month, S.day);
+      clockRows = [['Year', String(S.year)], ['Month', MONTHS[S.month - 1]], ['Day', String(S.day).padStart(2, '0')], ['Time', fmtTime(S.sunTime)]];
+      tiles = [
+        ['Sun height', u(Math.round(s.el * DEG), '°')],
+        ['Sun bearing', u(`${compass(s.az)} ${Math.round(s.az)}`, '°')],
+        ['Sunlight', u(Math.round(sunlight(s.el)), 'W/m²')],
+        ['Sunrise', hm(sd.rise)],
+        ['Sunset', hm(sd.set)],
+        ['Daylight', u(sd.len.toFixed(1), 'h')],
+        ['Noon peak', u(Math.round(sd.peak), '°')],
+        ['Disk tilt', u(Math.round(ds.tilt), '°')],
+        ['Disk turn', u(Math.round(ds.turn), '°')]
+      ];
+    } else if (m === 'wind') {
+      tiles = [['Wind speed', u(S.windSpeed, 'm/s')], ['Wind speed', u(Math.round(S.windSpeed * 3.6), 'km/h')], ['From', u(`${compass(S.windDir)} ${S.windDir}`, '°')], ['Disk tilt', u(Math.round(ds.tilt), '°')], ['Disk turn', u(Math.round(ds.turn), '°')]];
+    } else if (m === 'rain') {
+      tiles = [['Rainfall', u(S.rainRate, 'mm/h')], ['Slant', u(`${S.rainSlant > 0 ? '+' : ''}${S.rainSlant}`, '°')], ['Disk tilt', u(Math.round(ds.tilt), '°')], ['Disk turn', u(Math.round(ds.turn), '°')]];
+    } else if (m === 'heat') {
+      tiles = [['Air temp', u(S.heatTemp, '°C')], ['Breath', u(lerp(10, 3.6, S.heatTemp / 45).toFixed(1), 's')], ['Disk tilt', u(Math.round(ds.tilt), '°')], ['Disk turn', u(Math.round(ds.turn), '°')]];
+    } else if (m === 'spin') {
+      tiles = [['Spin', u(S.spinRpm, 'rpm')], ['Pattern', S.spinPattern], ['Disk tilt', u(Math.round(ds.tilt), '°')]];
+    } else if (m === 'compose') {
+      tiles = [['Poses', String(C.keys.length)], ['Now showing', C.playing ? `${C.cur + 1} of ${C.keys.length}` : 'Draft'], ['Disk tilt', u(Math.round(ds.tilt), '°')], ['Disk turn', u(Math.round(ds.turn), '°')]];
+    } else {
+      tiles = [['Pulses', String(ripples.filter(r => clock - r.t0 < 4.5).length)], ['Disk tilt', u(Math.round(ds.tilt), '°')], ['Disk turn', u(Math.round(ds.turn), '°')]];
+    }
+    const key = m + '|' + clockRows.map(r => r[0]).join() + '|' + tiles.map(t => t[0]).join();
+    if (key !== dataKey) {
+      dataKey = key;
+      clockEl.hidden = !clockRows.length;
+      clockEl.innerHTML = clockRows.map(r => `<div><span>${r[0]}</span><b></b></div>`).join('');
+      tilesEl.innerHTML = tiles.map(t => `<div class="tile"><span>${t[0]}</span><b></b></div>`).join('') + (m === 'sun' ? `<div class="where" style="grid-column:1/-1">${SITE.name}</div>` : '');
+    }
+    clockRows.forEach((r, i) => setVal(clockEl.children[i].querySelector('b'), r[1]));
+    tiles.forEach((t, i) => setVal(tilesEl.children[i].querySelector('b'), t[1]));
+  }
+
+  // gestures
+  const timers = [];
+  const queue = (fn, ms) => timers.push(setTimeout(fn, ms));
+  document.querySelectorAll('[data-gesture]').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.gesture;
+    if (g === 'ripple') addRipple((Math.random() - 0.5) * W * 0.6, CY + (Math.random() - 0.5) * H * 0.5, 1.1);
+    if (g === 'sweep') for (let i = 0; i <= 16; i++) queue(() => addRipple(-W / 2 + i * W / 16, CY + Math.sin(i * 0.5) * 2.5, 0.7), i * 80);
+    if (g === 'spiral') for (let i = 0; i < 22; i++) queue(() => { const a = i * 0.62, rr = 0.4 + i * 0.34; addRipple(Math.cos(a) * rr * 1.4, CY + Math.sin(a) * rr, 0.6); }, i * 95);
+  }));
+
+  // pointer on wall
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const wallPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+  function wallPoint(e) {
+    const rc = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (!ray.ray.intersectPlane(wallPlane, hit)) return null;
+    if (Math.abs(hit.x) > W / 2 + 0.3 || hit.y < BASE - 0.3 || hit.y > BASE + H + 0.3) return null;
+    return hit.clone();
+  }
+  const backPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -BZ);
+  const _wallPoint = wallPoint;
+  wallPoint = function (e) {
+    const front = _wallPoint(e);
+    const toFront = camera.position.z > (BZ / 2);
+    if (toFront) return front;
+    if (!ray.ray.intersectPlane(backPlane, hit)) return null;
+    if (Math.abs(hit.x) > W / 2 + 0.3 || hit.y < BASE - 0.3 || hit.y > BASE + H + 0.3) return null;
+    return hit.clone();
+  };
+  let down = null, painting = false, lastPaint = 0;
+  canvas.addEventListener('pointerdown', e => {
+    down = { x: e.clientX, y: e.clientY };
+    if (S.mode === 'audience') {
+      const p = wallPoint(e);
+      if (p) { painting = true; controls.enabled = false; addRipple(p.x, p.y, 1); lastPaint = performance.now(); }
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!painting) return;
+    const now = performance.now();
+    if (now - lastPaint < 70) return;
+    const p = wallPoint(e); if (p) { addRipple(p.x, p.y, 0.55); lastPaint = now; }
+  });
+  window.addEventListener('pointerup', e => {
+    if (down && !painting && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) {
+      const p = wallPoint(e); if (p) addRipple(p.x, p.y, 1);
+    }
+    painting = false; controls.enabled = true; down = null;
+  });
+
+  // ---------- Structure view ----------
+  const V = { disks: true, mech: true, explode: 0, explodeTo: 0 };
+  function bindToggle(id, fn) {
+    const b = $(id);
+    b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); fn(on); });
+  }
+  function updateExplode(dt) {
+    if (Math.abs(V.explode - V.explodeTo) < 0.0005) return;
+    V.explode = lerp(V.explode, V.explodeTo, Math.min(1, dt * 3.5));
+    if (Math.abs(V.explode - V.explodeTo) < 0.001) V.explode = V.explodeTo;
+    placeModules(V.explode);
+  }
+
+  // ---------- Compose ----------
+  const NC = ROWS * COLS;
+  const zeros = () => Array.from({ length: NC }, () => [0, 0, 0]);
+  const copyCells = a => a.map(p => [p[0], p[1], p[2] || 0]);
+  const MAXK = 16;
+  const C = { brush: 'up', tilt: 35, moveDur: 2.4, spinRpm: 0, liveSpin: 0, spinAngle: 0, pose: zeros(), live: zeros(), keys: [], playing: false, playT: 0, cur: 0 };
+  function fillPose(kind, A, base) {
+    const out = zeros();
+    disks.forEach((d, i) => {
+      if (kind === 'wave') out[i] = [A * Math.sin(d.u * Math.PI), A * 0.35 * Math.cos(d.u * Math.PI)];
+      else if (kind === 'rings') { const m = Math.hypot(d.u, d.v) || 1; out[i] = [A * d.u / Math.max(m, 0.4) * Math.min(m, 1), A * d.v / Math.max(m, 0.4) * Math.min(m, 1)]; }
+      else if (kind === 'checker') out[i] = [0, ((d.r + d.c) % 2 ? A : -A)];
+      else if (kind === 'invert') out[i] = [-base[i][0], -base[i][1], base[i][2] || 0];
+    });
+    return out;
+  }
+  const samePose = (a, b) => a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1] && (p[2] || 0) === (b[i][2] || 0));
+  // every finished stroke or pattern becomes the next keyframe
+  function autoKey() {
+    const last = C.keys[C.keys.length - 1];
+    if (last && samePose(last.cells, C.pose)) return;
+    C.keys.push({ cells: copyCells(C.pose) });
+    if (C.keys.length > MAXK) C.keys.shift();
+    writeReadout();
+  }
+  function resetCompose() { C.pose = zeros(); C.keys = [{ cells: zeros() }]; }
+  resetCompose();
+
+  const gridEl = $('grid'), cellEls = new Array(NC);
+  for (let gr = 0; gr < ROWS; gr++) for (let c = 0; c < COLS; c++) {
+    const r = ROWS - 1 - gr, i = r * COLS + c;
+    const el = document.createElement('div');
+    el.className = 'cell'; el.dataset.i = i;
+    el.appendChild(document.createElement('i'));
+    gridEl.appendChild(el); cellEls[i] = el;
+  }
+  function renderGrid(src) {
+    const p = src || C.pose;
+    for (let i = 0; i < NC; i++) {
+      const [fx, fy, rl] = p[i];
+      cellEls[i].firstChild.style.transform = `translate(${(fx / 50) * 85}%, ${(-fy / 50) * 85}%)`;
+      if (CAN_SPIN) cellEls[i].style.transform = `scale(.78) rotate(${-(rl || 0)}deg)`;
+    }
+  }
+  const brushVal = () => {
+    const A = C.tilt;
+    return { up: [0, A], down: [0, -A], left: [-A, 0], right: [A, 0], flat: [0, 0] }[C.brush];
+  };
+  let gridPaint = false;
+  function paintAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el || !el.classList.contains('cell')) return;
+    const i = +el.dataset.i;
+    if (C.brush === 'diamond') C.pose[i][2] = 45;
+    else if (C.brush === 'flat') C.pose[i] = [0, 0, 0];
+    else { const v = brushVal(); C.pose[i] = [v[0], v[1], C.pose[i][2] || 0]; }
+    renderGrid();
+  }
+  gridEl.addEventListener('pointerdown', e => { e.preventDefault(); stopPlay(); gridPaint = true; paintAt(e.clientX, e.clientY); });
+  gridEl.addEventListener('pointermove', e => { if (gridPaint) paintAt(e.clientX, e.clientY); });
+  const endPaint = () => { if (gridPaint) { gridPaint = false; autoKey(); } };
+  addEventListener('pointerup', endPaint); addEventListener('pointercancel', endPaint);
+
+  document.querySelectorAll('[data-brush]').forEach(b => b.addEventListener('click', () => {
+    C.brush = b.dataset.brush;
+    document.querySelectorAll('[data-brush]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  const moveEl = $('moveDur');
+  const syncMove = () => { C.moveDur = +moveEl.value; $('moveDurOut').textContent = `${C.moveDur.toFixed(1)} s`; };
+  moveEl.addEventListener('input', syncMove); syncMove();
+  if (CAN_SPIN) gridEl.classList.add('sq');
+  else document.querySelectorAll('.sq-only').forEach(el => { el.hidden = true; });
+
+  // spin mode controls
+  const spinEl = $('spinRpm');
+  const syncSpin = () => { S.spinRpm = +spinEl.value; $('spinRpmOut').textContent = `${S.spinRpm} rpm`; };
+  spinEl.addEventListener('input', syncSpin); syncSpin();
+  document.querySelectorAll('[data-spin]').forEach(b => b.addEventListener('click', () => {
+    S.spinPattern = b.dataset.spin;
+    document.querySelectorAll('[data-spin]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    writeReadout();
+  }));
+
+  document.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => {
+    stopPlay();
+    const k = b.dataset.fill;
+    C.pose = fillPose(k, C.tilt, C.pose);
+    renderGrid(); autoKey();
+  }));
+
+  const playBtn = $('playSeq');
+  function stopPlay() {
+    if (!C.playing) return;
+    C.playing = false; playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'false'); renderGrid(); writeReadout();
+  }
+  function startPlay() {
+    if (C.keys.length < 2) return;
+    C.playing = true; C.playT = 0; C.cur = 0; playBtn.textContent = 'Stop'; playBtn.setAttribute('aria-pressed', 'true'); writeReadout();
+  }
+  playBtn.addEventListener('click', () => C.playing ? stopPlay() : startPlay());
+  $('clearSeq').addEventListener('click', () => { stopPlay(); resetCompose(); renderGrid(); writeReadout(); });
+
+  const smooth = x => x * x * (3 - 2 * x);
+  let gridTick = 0;
+  function updateCompose(dt) {
+    if (S.mode === 'compose') C.spinAngle += C.liveSpin * Math.PI / 30 * dt;
+    if (!C.playing || C.keys.length < 2) { C.live = C.pose; C.liveSpin = CAN_SPIN ? C.spinRpm : 0; return; }
+    C.playT += dt;
+    const D = C.moveDur, total = D * C.keys.length;
+    let tau = C.playT % total, i = Math.min(C.keys.length - 1, Math.floor(tau / D));
+    tau -= i * D;
+    const a = C.keys[i], b = C.keys[(i + 1) % C.keys.length];
+    const e = smooth(clamp((tau / D - 0.2) / 0.8, 0, 1)); // short hold, then ease
+    const out = C.live === C.pose ? zeros() : C.live;
+    for (let j = 0; j < NC; j++) {
+      out[j][0] = lerp(a.cells[j][0], b.cells[j][0], e); out[j][1] = lerp(a.cells[j][1], b.cells[j][1], e);
+      out[j][2] = lerp(a.cells[j][2] || 0, b.cells[j][2] || 0, e);
+    }
+    C.liveSpin = 0;
+    C.live = out;
+    if (i !== C.cur) { C.cur = i; }
+    gridTick -= dt;
+    if (gridTick <= 0 && S.mode === 'compose') { gridTick = 0.08; renderGrid(C.live); }
+  }
+
+  renderGrid();
+
+  // resize
+  const wallPane = $('wallPane');
+  function resize() {
+    const w = Math.max(1, wallPane.clientWidth), h = Math.max(1, wallPane.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 560 ? 56 : (w / h > 2.4 ? 32 : 40);
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(wallPane); resize();
+  writeReadout();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

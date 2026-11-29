@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CLIMORPH Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed 3D exhibition hall, title block top-left, control dock bottom-left, card dock bottom-right (stacked sheet on phones) */
+:root{
+  --bg:#0b0a09;
+  --fg:#ede6da;
+  --muted:#9a9184;
+  --accent:#e2b46e;
+  --glass:rgba(18,16,14,.72);
+  --line:rgba(237,230,218,.14);
+  --cell:rgba(237,230,218,.07);
+  --well:rgba(0,0,0,.28);
+  --display:"Archivo",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:14px var(--display);-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hud{position:fixed;left:16px;top:calc(16px + env(safe-area-inset-top,0px));pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:calc(100% - 32px)}
+.hud h1{margin:0;font-weight:900;font-stretch:112%;font-size:clamp(40px,7vw,84px);line-height:.86;letter-spacing:-.02em}
+.hud .sub{margin:0;font-weight:300;font-size:clamp(20px,3vw,34px);line-height:1;letter-spacing:-.01em}
+.hud .spec{margin:10px 0 0;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-variant-numeric:tabular-nums}
+.camv{position:fixed;right:16px;top:calc(16px + env(safe-area-inset-top,0px));display:flex;gap:6px}
+.dock{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;max-height:calc(100% - 200px);overflow-y:auto;overscroll-behavior:contain}
+.dock.left{left:16px;width:min(400px,calc(100% - 32px))}
+.dock.right{right:16px;width:min(380px,calc(100% - 32px))}
+.vlabel{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.view{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button,.camv button{font:500 12px/1 var(--display);color:var(--fg);background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
+.btns button:hover,.camv button:hover{border-color:var(--accent);color:var(--accent)}
+.tog{padding:7px 10px!important}
+.tog[aria-pressed="true"]{border-color:var(--accent)!important;color:var(--accent)!important}
+.buildspec{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.buildspec summary{cursor:pointer;font:500 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.buildspec dl{margin:10px 0 8px;display:flex;flex-direction:column;gap:8px}
+.buildspec dl div{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:baseline}
+.buildspec dt{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.buildspec dt i{width:10px;height:10px;border-radius:2px;flex:none;border:1px solid var(--line)}
+.buildspec dd{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.seg{display:grid;gap:4px}
+.seg.m{grid-template-columns:repeat(4,1fr)}
+.seg.l{grid-template-columns:repeat(5,1fr)}
+.seg button{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 0;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-direction:column;gap:6px}
+.row label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);letter-spacing:.02em}
+.row output{font-family:var(--mono);color:var(--fg);font-size:12px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+.hint{margin:0;font-size:12px;line-height:1.45;color:var(--muted);max-width:60ch}
+.readout{font:11px var(--mono);letter-spacing:.04em;color:var(--accent);border-top:1px solid var(--line);padding-top:10px;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:4px 14px}
+.readout span{color:var(--muted)}
+.readout b{font-weight:500;color:var(--accent)}
+.fields{display:grid;grid-template-columns:62px 1fr;gap:6px 10px;align-items:center}
+.fields label{font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fields input[type=text]{min-width:0;font:400 13px var(--display);color:var(--fg);background:var(--well);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fields input[type=text]:focus{border-color:var(--accent);outline:none}
+#preview{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#000}
+.pic summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.pic summary::-webkit-details-marker{display:none}
+.pic summary::after{content:"–";font:500 14px var(--mono);color:var(--muted)}
+.pic:not([open]) summary::after{content:"+"}
+.pic[open] summary{margin-bottom:12px}
+.pic .body{display:flex;flex-direction:column;gap:10px}
+@media (max-width:900px){
+  /* phone: tree fixed in the top half, controls scroll in the bottom half, card form first */
+  #c{height:50%;height:50dvh}
+  .hud h1{font-size:34px}
+  .hud .sub{font-size:17px}
+  .hud .spec{display:none}
+  .camv button{padding:7px 9px;font-size:11px}
+  .sheet{position:fixed;left:0;right:0;top:50%;top:50dvh;bottom:0;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+  .dock{position:static;flex:none;overflow:visible;width:auto!important;max-height:none;margin:0 12px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .dock.right{order:-1}
+  .seg button{padding:11px 0}
+  .fields{grid-template-columns:52px minmax(0,1fr)}
+  .fields input[type=text]{font-size:16px}
+}
+</style>
+
+<style>
+.primary{background:var(--accent)!important;color:var(--bg)!important;border-color:var(--accent)!important;font-weight:600!important}
+.primary:hover{filter:brightness(1.08)}
+.primary:disabled{opacity:.4;cursor:default}
+.seg.l4{grid-template-columns:repeat(4,1fr)}
+.next{font:11px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.next b{color:var(--accent);font-weight:500}
+</style>
+
+<canvas id="c" tabindex="0" aria-label="3D model of the CLIMORPH tree: 300 displays hanging on LED strips, one contact card per display"></canvas>
+
+<header class="hud">
+  <h1>CLIMORPH</h1>
+  <p class="sub">The Contact Tree</p>
+  <p class="spec">300 TJC HMI displays · 300 ESP32 · 300 LED-strip hangers · One card per display</p>
+</header>
+
+<div class="camv">
+  <button type="button" id="vFront">Front view</button>
+  <button type="button" class="tog" id="vOrbit" aria-pressed="false">Orbit</button>
+</div>
+
+<div class="sheet">
+<section class="dock left" aria-label="Tree controls">
+  <div class="view">
+    <span class="vlabel">Structure</span>
+    <div class="btns">
+      <button type="button" class="tog" id="tTree" aria-pressed="true">Tree</button>
+      <button type="button" class="tog" id="tGlow" aria-pressed="true">Glow</button>
+      <button type="button" class="tog" id="tBack" aria-pressed="true">ESP32</button>
+    </div>
+  </div>
+  <details class="buildspec">
+    <summary>Module build spec</summary>
+    <dl>
+      <div><dt><i style="background:#121416"></i>Display</dt><dd>TJC 4.3 in HMI touch display (480 × 272), about 120 × 74 mm. Shows one person's card, or a leaf while it is still empty.</dd></div>
+      <div><dt><i style="background:#0e4a31"></i>ESP32</dt><dd>One per display, on the back. Drives the TJC over UART and the LED strip over one data pin; receives its card over WiFi / ESP-NOW.</dd></div>
+      <div><dt><i style="background:#e2b46e"></i>LED strip</dt><dd>WS2812B strip is the hanger: fixed length, it carries the display, its 5 V power and the LED data. Nothing moves.</dd></div>
+      <div><dt><i style="background:#3a2c22"></i>Tree</dt><dd>Steel trunk and branches, bark finish. Every twig ends at one hanging point, 20 across × 15 down.</dd></div>
+      <div><dt><i style="background:#232427"></i>Planter</dt><dd>Round stone planter at the trunk base hides the power supplies and the master controller.</dd></div>
+    </dl>
+    <p class="hint">Cards fill the displays in order: #1 is top-left, then along the row, then the next row down.</p>
+  </details>
+  <span class="vlabel">LED strips</span>
+  <div class="seg l4" role="group" aria-label="LED strips" id="leds">
+    <button data-led="0" aria-pressed="true">Sap</button>
+    <button data-led="1" aria-pressed="false">Warm</button>
+    <button data-led="2" aria-pressed="false">Rainbow</button>
+    <button data-led="3" aria-pressed="false">Rain</button>
+  </div>
+  <div class="row">
+    <label for="speed">Speed <output id="speedO">1.00×</output></label>
+    <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1">
+  </div>
+  <div class="readout">
+    <span>Cards <b id="hFill">0 / 300</b></span>
+    <span>Next display <b id="hNext">#1</b></span>
+    <span>LEDs <b id="hLed">Sap</b></span>
+  </div>
+</section>
+
+<section class="dock right" aria-label="Add a card">
+  <details class="pic" open>
+    <summary><span class="vlabel">Add a card</span></summary>
+    <div class="body">
+      <canvas id="preview" aria-label="Preview of the card for the next display"></canvas>
+      <div class="fields">
+        <label for="fName">Name</label><input type="text" id="fName" placeholder="Full name" maxlength="40" autocomplete="off">
+        <label for="fPhone">Phone</label><input type="text" id="fPhone" placeholder="+1 555 010 0199" maxlength="30" autocomplete="off">
+        <label for="fEmail">Email</label><input type="text" id="fEmail" placeholder="name@example.com" maxlength="48" autocomplete="off">
+      </div>
+      <div class="btns">
+        <button type="button" id="bPhoto">Add photo</button>
+        <button type="button" id="bClear">Clear photo</button>
+        <button type="button" class="primary" id="bAdd">Add to tree</button>
+      </div>
+      <input type="file" id="fPhoto" accept="image/*" hidden>
+      <p class="next" id="nextTxt">Goes on display <b>#1</b> · row 1, column 1</p>
+      <div class="btns">
+        <button type="button" class="tog" id="tFly" aria-pressed="true">Zoom to new card</button>
+        <button type="button" id="bUndo">Undo last</button>
+        <button type="button" id="bReset">Clear all</button>
+      </div>
+      <p class="hint">Cards are saved in this browser, so they are still here after a reload.</p>
+    </div>
+  </details>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- layout: 300 displays hanging fixed in a 20 × 15 grid ---------- */
+  const COLS = 20, ROWS = 15, N = COLS * ROWS;
+  const PX = 0.95, PY = 0.66;
+  const BW = 0.90, BH = 0.62, BD = 0.06;
+  const SW = 0.80, SH = 0.50;
+  const Y0 = 2.7;
+  const gy = r => Y0 + (ROWS - 1 - r) * PY;
+  const GYMID = Y0 + (ROWS - 1) / 2 * PY;
+  const zRow = r => 0.84 - r * 0.12;
+  const colX = c => (c - (COLS - 1) / 2) * PX;
+  const TRUNK_Z = -2.7, FORK_Y = 12.4;
+
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
+  const canopyY = (x, z) => 13.6 + 2.0 * (1 - Math.pow(x / 10.5, 2)) - 0.3 * z + rnd() * 0.3;
+
+  const D = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const hx = colX(c), hz = zRow(r), hy = canopyY(hx, hz);
+    D.push({ c, r, hx, hy, hz, y: gy(r), hue: rnd(), show: 0, hot: 0 });
+  }
+
+  /* ---------- renderer / scene ---------- */
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const canvas = document.getElementById('c');
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) { document.querySelector('.hud').insertAdjacentHTML('beforeend', '<p class="spec">WebGL is not available in this browser.</p>'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0a09);
+  scene.fog = new THREE.Fog(0x0b0a09, 40, 95);
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+  camera.position.set(5, 6.5, 27);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.target.set(0, 8.4, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 2;
+  controls.maxDistance = 60;
+  controls.maxPolarAngle = Math.PI * 0.52;
+  controls.autoRotateSpeed = 0.45;
+
+  scene.add(new THREE.HemisphereLight(0x8aa0b0, 0x0b0907, 0.45));
+  const key = new THREE.SpotLight(0xffe2c0, 1.25, 80, 0.62, 0.6, 1);
+  key.position.set(9, 26, 18);
+  key.target.position.set(0, 7, 0);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.near = 8; key.shadow.camera.far = 60;
+  key.shadow.bias = -0.0004;
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xffd9a0, 0.4);
+  rim.position.set(-8, 14, -16);
+  scene.add(rim);
+  const glowLight = new THREE.PointLight(0xe2b46e, 0.3, 32, 1.6);
+  glowLight.position.set(0, 7, 4);
+  scene.add(glowLight);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.22, metalness: 0.35 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // exhibition hall: ceiling light grid + warm spot chips
+  {
+    const dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.22, 12), new THREE.MeshBasicMaterial({ color: 0xfff1dd }), 15 * 10);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)); let n = 0;
+    for (let i = 0; i < 15; i++) for (let j = 0; j < 10; j++) { m4.compose(V(-70 + i * 10, 30, -45 + j * 9), q, V(1, 1, 1)); dots.setMatrixAt(n++, m4); }
+    scene.add(dots);
+    const chipMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+    [-12, -6, 6, 12].forEach(x => {
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.2), chipMat);
+      chip.position.set(x, 29.9, 10); scene.add(chip);
+      const sp = new THREE.SpotLight(0xffc98a, 0.55, 50, 0.5, 0.85, 1.2);
+      sp.position.set(x, 29.8, 10); sp.target.position.set(x * 0.4, 6, 0); scene.add(sp, sp.target);
+    });
+  }
+
+  /* ---------- the tree: every twig ends at a display's hanging point ---------- */
+  const segs = [], joints = [];
+  const rad = n => 0.022 * Math.pow(n, 0.55);
+  const pts = D.map(d => ({ p: V(d.hx, d.hy, d.hz) }));
+  for (let k = 0; k < 140; k++) {
+    const x = (rnd() - 0.5) * 18.5, z = -3.2 + rnd() * 4.2;
+    pts.push({ p: V(x, canopyY(x, z) + 0.5 + rnd() * 2.0, z) });
+  }
+  function centroid(g) { const c = V(0, 0, 0); g.forEach(o => c.add(o.p)); return c.multiplyScalar(1 / g.length); }
+  function split(g, depth) {
+    let k = depth === 0 ? 4 : (g.length > 60 && rnd() < 0.4 ? 3 : 2);
+    let axis = 'x';
+    if (depth > 0) {
+      const ext = {};
+      ['x', 'y', 'z'].forEach(a => { let lo = 1e9, hi = -1e9; g.forEach(o => { lo = Math.min(lo, o.p[a]); hi = Math.max(hi, o.p[a]); }); ext[a] = hi - lo; });
+      const w = { x: ext.x, y: ext.y * 0.5, z: ext.z * 1.4 };
+      axis = w.x >= w.y && w.x >= w.z ? 'x' : (w.z >= w.y ? 'z' : 'y');
+    }
+    const s = g.slice().sort((a, b) => a.p[axis] - b.p[axis]);
+    k = Math.min(k, s.length);
+    const out = [];
+    for (let i = 0; i < k; i++) out.push(s.slice(Math.round(i * s.length / k), Math.round((i + 1) * s.length / k)));
+    return out.filter(a => a.length);
+  }
+  function grow(start, g, depth) {
+    if (g.length === 1) { segs.push({ a: start, b: g[0].p, ra: rad(1), rb: 0.013 }); return; }
+    for (const sub of split(g, depth)) {
+      if (sub.length === 1) { grow(start, sub, depth + 1); continue; }
+      const c = centroid(sub), len = start.distanceTo(c);
+      const f = sub.length > 40 ? 0.42 : sub.length > 8 ? 0.5 : 0.56;
+      const node = start.clone().lerp(c, f);
+      node.x += (rnd() - 0.5) * len * 0.12;
+      node.z += (rnd() - 0.5) * len * 0.12;
+      node.y += rnd() * len * 0.08;
+      const r = rad(sub.length);
+      segs.push({ a: start, b: node, ra: r, rb: r * 0.92 });
+      if (r > 0.035) joints.push({ p: node, r });
+      grow(node, sub, depth + 1);
+    }
+  }
+  const trunk = [];
+  for (let k = 0; k <= 8; k++) { const y = k / 8 * FORK_Y; trunk.push(V(0.28 * Math.sin(y * 0.45), y, TRUNK_Z + 0.18 * Math.sin(y * 0.3 + 1))); }
+  const tr = k => rad(pts.length) + 0.42 * Math.pow(1 - k / 8, 2.4);
+  for (let k = 0; k < 8; k++) { segs.push({ a: trunk[k], b: trunk[k + 1], ra: tr(k), rb: tr(k + 1) }); joints.push({ p: trunk[k + 1], r: tr(k + 1) }); }
+  for (let k = 0; k < 7; k++) {
+    const a = k / 7 * Math.PI * 2 + rnd() * 0.5, L = 1.6 + rnd() * 1.2;
+    segs.push({ a: V(0, 0.7, TRUNK_Z), b: V(Math.cos(a) * L, 0.02, TRUNK_Z + Math.sin(a) * L), ra: 0.42, rb: 0.06 });
+  }
+  grow(trunk[8], pts, 0);
+
+  function mergeGeos(list) {
+    let total = 0; list.forEach(g => total += g.attributes.position.count);
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3);
+    let o = 0;
+    list.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    return out;
+  }
+  let tree;
+  {
+    const geos = [], up = V(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (const s of segs) {
+      const dir = s.b.clone().sub(s.a), len = dir.length();
+      if (len < 1e-4) continue;
+      const g = new THREE.CylinderGeometry(s.rb, s.ra, len, s.ra > 0.1 ? 14 : 7, 1, true).toNonIndexed();
+      q.setFromUnitVectors(up, dir.normalize());
+      m.compose(s.a.clone().lerp(s.b, 0.5), q, V(1, 1, 1));
+      g.applyMatrix4(m); geos.push(g);
+    }
+    for (const j of joints) {
+      const g = new THREE.SphereGeometry(j.r, j.r > 0.1 ? 14 : 8, j.r > 0.1 ? 10 : 6).toNonIndexed();
+      g.translate(j.p.x, j.p.y, j.p.z); geos.push(g);
+    }
+    tree = new THREE.Mesh(mergeGeos(geos), new THREE.MeshStandardMaterial({ color: 0x1f1610, roughness: 0.9, metalness: 0.08 }));
+    tree.castShadow = true; tree.receiveShadow = true;
+    scene.add(tree);
+    const stone = new THREE.MeshStandardMaterial({ color: 0x232427, roughness: 0.6, metalness: 0.2 });
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.5, 64, 1, true), stone);
+    planter.position.set(0, 0.25, TRUNK_Z); planter.castShadow = planter.receiveShadow = true;
+    const rimRing = new THREE.Mesh(new THREE.RingGeometry(2.35, 2.6, 64), stone);
+    rimRing.rotation.x = -Math.PI / 2; rimRing.position.set(0, 0.5, TRUNK_Z);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(2.35, 64), new THREE.MeshStandardMaterial({ color: 0x0f0c0a, roughness: 1 }));
+    soil.rotation.x = -Math.PI / 2; soil.position.set(0, 0.42, TRUNK_Z); soil.receiveShadow = true;
+    scene.add(planter, rimRing, soil);
+  }
+
+  /* ---------- cards: one per display, drawn into a 20 × 15 atlas ---------- */
+  const CW = renderer.capabilities.maxTextureSize >= 8192 ? 320 : 200, CH = Math.round(CW * SH / SW);
+  const atlas = document.createElement('canvas');
+  atlas.width = CW * COLS; atlas.height = CH * ROWS;
+  const ag = atlas.getContext('2d');
+  ag.fillStyle = '#050403'; ag.fillRect(0, 0, atlas.width, atlas.height);
+  const tex = new THREE.CanvasTexture(atlas);
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+
+  const SANS = '"Archivo","Helvetica Neue",Helvetica,Arial,sans-serif', MONO = '"IBM Plex Mono",Consolas,monospace';
+  function rrect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function fit(g, text, weight, maxSize, minSize, maxW, family) {
+    let s = maxSize;
+    for (; s > minSize; s -= 0.5) { g.font = `${weight} ${s}px ${family}`; if (g.measureText(text).width <= maxW) break; }
+    g.font = `${weight} ${s}px ${family}`;
+  }
+  // draws one card in a 200 × 125 design box, scaled to w
+  function drawCard(g, x, y, w, e, placeholder) {
+    g.save(); g.translate(x, y); g.scale(w / 200, w / 200);
+    g.beginPath(); g.rect(0, 0, 200, 125); g.clip();
+    const bg = g.createLinearGradient(0, 0, 200, 125);
+    bg.addColorStop(0, '#2a1d0f'); bg.addColorStop(1, '#070504');
+    g.fillStyle = bg; g.fillRect(0, 0, 200, 125);
+    const rg = g.createRadialGradient(175, 10, 0, 175, 10, 120);
+    rg.addColorStop(0, 'rgba(226,180,110,.25)'); rg.addColorStop(1, 'rgba(226,180,110,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 200, 125);
+    // photo
+    const px = 10, py = 10, ps = 60;
+    g.save(); rrect(g, px, py, ps, ps, 8); g.clip();
+    if (e.img) {
+      const s = Math.max(ps / e.img.width, ps / e.img.height);
+      g.drawImage(e.img, px + (ps - e.img.width * s) / 2, py + (ps - e.img.height * s) / 2, e.img.width * s, e.img.height * s);
+    } else {
+      g.fillStyle = '#4a3420'; g.fillRect(px, py, ps, ps);
+      g.fillStyle = 'rgba(226,180,110,.7)';
+      g.beginPath(); g.arc(px + ps / 2, py + ps * 0.38, ps * 0.19, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(px + ps / 2, py + ps * 0.98, ps * 0.36, ps * 0.32, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    g.lineWidth = 1.6; g.strokeStyle = '#e2b46e'; rrect(g, px, py, ps, ps, 8); g.stroke();
+    // text
+    const dim = placeholder ? 'rgba(244,237,225,.35)' : '#f4ede1';
+    const name = e.name || (placeholder ? 'Full name' : '');
+    g.fillStyle = dim; fit(g, name, 700, 21, 9, 118, SANS); g.fillText(name, 78, 38);
+    g.fillStyle = '#e2b46e'; g.fillRect(78, 47, 26, 2.5);
+    g.font = `500 7.5px ${MONO}`; g.fillStyle = '#b9a88e';
+    g.fillText('TEL', 10, 95); g.fillText('MAIL', 10, 113);
+    const phone = e.phone || (placeholder ? '+1 555 010 0199' : ''), email = e.email || (placeholder ? 'name@example.com' : '');
+    g.fillStyle = placeholder && !e.phone ? 'rgba(244,237,225,.35)' : '#f4ede1';
+    fit(g, phone, 600, 14, 7, 150, SANS); g.fillText(phone, 38, 96);
+    g.fillStyle = placeholder && !e.email ? 'rgba(244,237,225,.35)' : '#f4ede1';
+    fit(g, email, 600, 13, 6, 150, SANS); g.fillText(email, 38, 114);
+    g.restore();
+  }
+  function paintCell(i) {
+    const d = D[i];
+    ag.clearRect(d.c * CW, d.r * CH, CW, CH);
+    if (cards[i]) drawCard(ag, d.c * CW, d.r * CH, CW, cards[i], false);
+    tex.needsUpdate = true;
+  }
+
+  /* ---------- display meshes (body, screen, ESP32), all fixed ---------- */
+  const bodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(BW, BH, BD),
+    new THREE.MeshStandardMaterial({ color: 0x121416, roughness: 0.42, metalness: 0.5 }), N);
+  const espMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.30, 0.16, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0x0e4a31, roughness: 0.6, metalness: 0.2 }), N);
+  bodyMesh.castShadow = true; espMesh.castShadow = true;
+
+  const scrGeo = new THREE.PlaneGeometry(SW, SH);
+  const aCell = new Float32Array(N * 4), aShow = new Float32Array(N), aHot = new Float32Array(N), aHue = new Float32Array(N);
+  D.forEach((d, i) => {
+    aCell.set([d.c / COLS, 1 - (d.r + 1) / ROWS, (d.c + 1) / COLS, 1 - d.r / ROWS], i * 4);
+    aHue[i] = d.hue;
+  });
+  const showAttr = new THREE.InstancedBufferAttribute(aShow, 1).setUsage(THREE.DynamicDrawUsage);
+  const hotAttr = new THREE.InstancedBufferAttribute(aHot, 1).setUsage(THREE.DynamicDrawUsage);
+  scrGeo.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 4));
+  scrGeo.setAttribute('aShow', showAttr);
+  scrGeo.setAttribute('aHot', hotAttr);
+  scrGeo.setAttribute('aHue', new THREE.InstancedBufferAttribute(aHue, 1));
+  const scrMat = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: tex }, uTime: { value: 0 } },
+    vertexShader: `
+      attribute vec4 aCell; attribute float aShow; attribute float aHot; attribute float aHue;
+      varying vec2 vUv; varying vec2 vL; varying float vShow; varying float vHot; varying float vHue;
+      void main(){
+        vL = uv; vUv = mix(aCell.xy, aCell.zw, uv); vShow = aShow; vHot = aHot; vHue = aHue;
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D uTex; uniform float uTime;
+      varying vec2 vUv; varying vec2 vL; varying float vShow; varying float vHot; varying float vHue;
+      void main(){
+        // empty display: a leaf
+        vec2 p = (vL - 0.5) * vec2(3.2, 2.0);
+        float a = 0.5 + 0.35 * sin(uTime * 0.8 + vHue * 30.0);
+        p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+        float shape = abs(p.y) - 0.5 * (1.0 - pow(clamp(p.x / 1.25, -1.0, 1.0), 2.0));
+        float leaf = smoothstep(0.03, -0.03, shape) * step(abs(p.x), 1.25);
+        float vein = smoothstep(0.035, 0.0, abs(p.y)) * leaf;
+        vec3 lc = mix(vec3(0.10, 0.45, 0.36), vec3(0.45, 0.95, 0.82), vHue);
+        if (vHue > 0.86) lc = vec3(1.0, 0.62, 0.25);
+        float band = 0.5 + 0.5 * sin((vL.x * 0.8 + vL.y) * 7.0 - uTime * 1.3 + vHue * 40.0);
+        vec3 idle = vec3(0.01, 0.04, 0.035) + lc * leaf * (0.65 + 0.45 * band) - vein * lc * 0.5;
+        // card, wiped in from the top
+        vec3 pic = texture2D(uTex, vUv).rgb;
+        float s = vShow * 1.08, y = 1.0 - vL.y;
+        float m = 1.0 - smoothstep(s - 0.06, s, y);
+        float edge = exp(-pow((y - s + 0.03) * 30.0, 2.0)) * step(0.001, vShow) * step(vShow, 0.999);
+        vec3 col = mix(idle, pic, m) + vec3(1.0, 0.85, 0.55) * edge;
+        // new-card highlight: pulsing warm frame
+        float fr = max(abs(vL.x - 0.5) * 2.0, abs(vL.y - 0.5) * 2.0);
+        col += vec3(1.0, 0.75, 0.4) * vHot * smoothstep(0.86, 0.98, fr) * (0.7 + 0.3 * sin(uTime * 8.0));
+        col *= 0.95 + 0.05 * sin(vL.y * 160.0);
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  const scrMesh = new THREE.InstancedMesh(scrGeo, scrMat, N);
+
+  /* ---------- LED strips (core + additive glow), fixed length ---------- */
+  const stripGeo = new THREE.BoxGeometry(0.03, 1, 0.012); stripGeo.translate(0, 0.5, 0);
+  const glowGeo = new THREE.PlaneGeometry(0.32, 1); glowGeo.translate(0, 0.5, 0);
+  const aPhase = new Float32Array(N), aX = new Float32Array(N);
+  D.forEach((d, i) => { aPhase[i] = rnd(); aX[i] = d.c / (COLS - 1); });
+  [stripGeo, glowGeo].forEach(g => {
+    g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(aPhase, 1));
+    g.setAttribute('aX', new THREE.InstancedBufferAttribute(aX, 1));
+    g.setAttribute('aHot', hotAttr);
+  });
+  const ledU = { uTime: { value: 0 }, uA: { value: 0 }, uB: { value: 0 }, uK: { value: 1 } };
+  const ledVert = `
+    attribute float aPhase; attribute float aX; attribute float aHot;
+    varying vec3 vW; varying float vPh; varying float vX; varying float vU; varying float vHot;
+    void main(){
+      vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      vW = w.xyz; vPh = aPhase; vX = aX; vU = uv.x; vHot = aHot;
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`;
+  const ledFrag = glow => `
+    uniform float uTime, uA, uB, uK;
+    varying vec3 vW; varying float vPh; varying float vX; varying float vU; varying float vHot;
+    vec3 hsv(float h){ return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+    vec3 pat(float id){
+      float y = vW.y, t = uTime;
+      if (id < 0.5) {
+        float f = fract(y * 0.35 + t * 0.45 + vPh);
+        float d = smoothstep(0.84, 0.97, f) * (1.0 - smoothstep(0.97, 1.0, f));
+        return vec3(0.03, 0.22, 0.17) + vec3(1.0, 0.62, 0.22) * d * 1.7;
+      } else if (id < 1.5) {
+        float f = fract(-y * 0.18 + t * 0.35 + vPh * 0.15);
+        return vec3(1.0, 0.72, 0.38) * 0.32 + vec3(1.0, 0.93, 0.8) * pow(f, 12.0) * 1.1;
+      } else if (id < 2.5) {
+        return hsv(fract(vX * 0.6 + y * 0.04 - t * 0.15)) * 0.95;
+      }
+      float f = fract(y * 0.12 + t * 1.3 + vPh * 3.0);
+      float s = smoothstep(0.72, 1.0, f);
+      return vec3(0.02, 0.05, 0.09) + vec3(0.55, 0.8, 1.0) * s * s * 1.6;
+    }
+    void main(){
+      vec3 c = mix(pat(uA), pat(uB), uK);
+      // new card: bright pulses run down this strip to its display
+      float run = pow(fract(vW.y * 0.6 + uTime * 1.8), 6.0);
+      c = mix(c, vec3(1.0, 0.85, 0.55) * (0.6 + 1.6 * run), vHot);
+      ${glow
+        ? 'float g = exp(-pow((vU - 0.5) * 5.5, 2.0)) * (0.26 + 0.4 * vHot); gl_FragColor = vec4(c * g, 1.0);'
+        : 'float dt = 1.0 - smoothstep(0.12, 0.34, abs(fract(vW.y * 16.0) - 0.5)); gl_FragColor = vec4(c * (0.35 + 0.75 * dt) + 0.04, 1.0);'}
+    }`;
+  const stripMesh = new THREE.InstancedMesh(stripGeo, new THREE.ShaderMaterial({ uniforms: ledU, vertexShader: ledVert, fragmentShader: ledFrag(false) }), N);
+  const glowMesh = new THREE.InstancedMesh(glowGeo, new THREE.ShaderMaterial({
+    uniforms: ledU, vertexShader: ledVert, fragmentShader: ledFrag(true),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  }), N);
+
+  // place everything once: nothing moves after this
+  {
+    const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = V(1, 1, 1);
+    const offScr = new THREE.Matrix4().makeTranslation(0, 0, BD / 2 + 0.002);
+    const offEsp = new THREE.Matrix4().makeTranslation(0, -0.04, -BD / 2 - 0.016);
+    D.forEach((d, i) => {
+      M.compose(V(d.hx, d.y, d.hz), Q, ONE);
+      bodyMesh.setMatrixAt(i, M);
+      M2.multiplyMatrices(M, offScr); scrMesh.setMatrixAt(i, M2);
+      M2.multiplyMatrices(M, offEsp); espMesh.setMatrixAt(i, M2);
+      const top = d.y + BH / 2;
+      M2.compose(V(d.hx, top, d.hz), Q, V(1, d.hy - top, 1));
+      stripMesh.setMatrixAt(i, M2); glowMesh.setMatrixAt(i, M2);
+    });
+  }
+  [bodyMesh, espMesh, scrMesh, stripMesh, glowMesh].forEach(m => { m.frustumCulled = false; scene.add(m); });
+
+  /* ---------- card list (saved in this browser) ---------- */
+  const STORE = 'climorph-tree-cards';
+  const cards = [];
+  const fName = document.getElementById('fName'), fPhone = document.getElementById('fPhone'), fEmail = document.getElementById('fEmail');
+  const preview = document.getElementById('preview');
+  preview.width = 600; preview.height = Math.round(600 * SH / SW);
+  let draftImg = null, draftUrl = null;
+  const pg = preview.getContext('2d');
+  function drawPreview() {
+    pg.clearRect(0, 0, preview.width, preview.height);
+    drawCard(pg, 0, 0, preview.width, { name: fName.value.trim(), phone: fPhone.value.trim(), email: fEmail.value.trim(), img: draftImg }, true);
+  }
+  [fName, fPhone, fEmail].forEach(el => el.addEventListener('input', drawPreview));
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(cards.map(c => ({ name: c.name, phone: c.phone, email: c.email, photo: c.photo })))); }
+    catch (e) { /* storage full: cards stay for this session */ }
+  }
+  function loadImg(url) { return new Promise(res => { if (!url) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); }
+  // shrink a photo to a 240 px square JPEG so 300 of them fit in browser storage
+  function shrink(img) {
+    const s = 240, c = document.createElement('canvas'); c.width = c.height = s;
+    const k = Math.max(s / img.width, s / img.height), g = c.getContext('2d');
+    g.drawImage(img, (s - img.width * k) / 2, (s - img.height * k) / 2, img.width * k, img.height * k);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  const fPhoto = document.getElementById('fPhoto');
+  document.getElementById('bPhoto').onclick = () => fPhoto.click();
+  document.getElementById('bClear').onclick = () => { draftImg = null; draftUrl = null; drawPreview(); };
+  fPhoto.onchange = async () => {
+    const f = fPhoto.files && fPhoto.files[0]; if (!f) return;
+    const raw = await loadImg(URL.createObjectURL(f));
+    fPhoto.value = '';
+    if (!raw) return;
+    draftUrl = shrink(raw); draftImg = await loadImg(draftUrl); drawPreview();
+  };
+
+  const hFill = document.getElementById('hFill'), hNext = document.getElementById('hNext'), nextTxt = document.getElementById('nextTxt'), bAdd = document.getElementById('bAdd');
+  function status() {
+    const n = cards.length;
+    hFill.textContent = n + ' / ' + N;
+    if (n >= N) { hNext.textContent = 'full'; nextTxt.innerHTML = 'All <b>300</b> displays have a card.'; bAdd.disabled = true; return; }
+    bAdd.disabled = false;
+    hNext.textContent = '#' + (n + 1);
+    nextTxt.innerHTML = `Goes on display <b>#${n + 1}</b> · row ${D[n].r + 1}, column ${D[n].c + 1}`;
+  }
+
+  let flyNew = true, camTween = null;
+  function flyTo(i) {
+    const d = D[i];
+    camTween = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: V(d.hx, d.y + 0.2, d.hz + 3.4), q1: V(d.hx, d.y, d.hz) };
+  }
+  bAdd.onclick = () => {
+    if (cards.length >= N) return;
+    const e = { name: fName.value.trim(), phone: fPhone.value.trim(), email: fEmail.value.trim(), photo: draftUrl, img: draftImg };
+    if (!e.name && !e.phone && !e.email && !e.img) { fName.focus(); return; }
+    const i = cards.length;
+    cards.push(e); save();
+    paintCell(i);
+    D[i].show = 0; D[i].hot = 1;
+    if (flyNew) flyTo(i);
+    fName.value = fPhone.value = fEmail.value = ''; draftImg = null; draftUrl = null;
+    drawPreview(); status(); fName.focus();
+  };
+  document.getElementById('bUndo').onclick = () => {
+    if (!cards.length) return;
+    const i = cards.length - 1;
+    cards.pop(); save(); D[i].show = 0; D[i].hot = 0; paintCell(i); status();
+  };
+  document.getElementById('bReset').onclick = () => {
+    const b = document.getElementById('bReset');
+    if (!cards.length) return;
+    if (!b.dataset.arm) {
+      b.dataset.arm = '1'; b.textContent = 'Tap again to remove ' + cards.length;
+      clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.arm; b.textContent = 'Clear all'; }, 3000);
+      return;
+    }
+    delete b.dataset.arm; b.textContent = 'Clear all'; clearTimeout(b._t);
+    cards.length = 0; save();
+    D.forEach(d => { d.show = 0; d.hot = 0; });
+    ag.clearRect(0, 0, atlas.width, atlas.height); tex.needsUpdate = true; status();
+  };
+
+  (async () => {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) {}
+    for (const s of saved.slice(0, N)) cards.push({ name: s.name || '', phone: s.phone || '', email: s.email || '', photo: s.photo || null, img: await loadImg(s.photo) });
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    cards.forEach((c, i) => { paintCell(i); D[i].show = 1; });
+    drawPreview(); status();
+  })();
+  drawPreview(); status();
+
+  /* ---------- controls ---------- */
+  const LED_NAMES = ['Sap', 'Warm', 'Rainbow', 'Rain'];
+  let t = 0, speed = 1, ledFrom = 0, ledTo = 0, ledT0 = -100;
+  document.getElementById('leds').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#leds button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const want = +b.dataset.led; if (want === ledTo) return;
+    ledFrom = ledU.uK.value < 0.5 ? ledFrom : ledTo; ledTo = want; ledT0 = t;
+    document.getElementById('hLed').textContent = LED_NAMES[want];
+  });
+  const speedEl = document.getElementById('speed'), speedO = document.getElementById('speedO');
+  speedEl.addEventListener('input', () => { speed = +speedEl.value; speedO.textContent = speed.toFixed(2) + '×'; });
+  function tog(id, fn) {
+    const b = document.getElementById(id);
+    b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); };
+  }
+  tog('tTree', on => { tree.visible = on; });
+  tog('tGlow', on => { glowMesh.visible = on; });
+  tog('tBack', on => { espMesh.visible = on; });
+  tog('tFly', on => { flyNew = on; });
+  tog('vOrbit', on => { controls.autoRotate = on; });
+  document.getElementById('vFront').onclick = () => {
+    const d = camera.fov > 50 ? 40 : 26;
+    camTween = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(), p1: V(0, GYMID, d), q1: V(0, GYMID, 0) };
+  };
+
+  /* ---------- frame loop: only screen content and LEDs animate ---------- */
+  const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  function update(dt) {
+    let showSum = 0;
+    for (let i = 0; i < N; i++) {
+      const d = D[i], want = i < cards.length ? 1 : 0;
+      d.show += Math.sign(want - d.show) * Math.min(Math.abs(want - d.show), dt * speed * (want ? 0.9 : 3));
+      d.hot = Math.max(0, d.hot - dt * 0.25);
+      aShow[i] = d.show; aHot[i] = d.hot; showSum += d.show;
+    }
+    showAttr.needsUpdate = true; hotAttr.needsUpdate = true;
+    scrMat.uniforms.uTime.value = t;
+    ledU.uTime.value = t;
+    ledU.uK.value = ss((t - ledT0) / 1.6);
+    ledU.uA.value = ledFrom; ledU.uB.value = ledTo;
+    glowLight.intensity = 0.25 + 0.9 * showSum / N;
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = camera.aspect < 1.25 ? Math.min(72, 40 * 1.25 / camera.aspect) : 40;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    t += dt * speed;
+    update(dt);
+    if (camTween) {
+      const e = ss((now - camTween.t0) / 1400);
+      camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+      controls.target.lerpVectors(camTween.q0, camTween.q1, e);
+      if (e >= 1) camTween = null;
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // screenshot helper: ?demo=N fills N sample cards (not saved)
+  const demo = +new URLSearchParams(location.search).get('demo') || 0;
+  if (demo) {
+    for (let i = 0; i < Math.min(demo, N); i++) {
+      cards.push({ name: 'Guest ' + (i + 1), phone: '+1 555 010 ' + String(1000 + i).slice(1), email: 'guest' + (i + 1) + '@example.com', img: null });
+      paintCell(i); D[i].show = 1;
+    }
+    status();
+    if (new URLSearchParams(location.search).has('zoom')) { const i = demo - 1; const d = D[i]; camera.position.set(d.hx * 0.85, d.y + 0.3, d.hz + 4.2); controls.target.set(d.hx, d.y, d.hz); }
+  }
+})();
+</script>
+</body>
+</html>
