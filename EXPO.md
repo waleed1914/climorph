@@ -16,7 +16,7 @@
 | Pi SSH user | `pi123` |
 | Pi SSH password | `__________` |
 | Backup: phone hotspot SSID / password | `__________` |
-| Remote access (optional Tailscale, section 7) | Pi Tailscale IP `__________` |
+| Remote access (optional Tailscale, section 8) | Pi Tailscale IP `__________` |
 
 **Find the Pi's new IP:** on the Pi touch screen open a terminal and run `hostname -I`, or check the router's
 client list, or try `ping climorph.local` / `ping raspberrypi.local` from the laptop.
