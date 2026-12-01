@@ -10,17 +10,20 @@
   python nodecmd.py hold on|off        park the whole wall flat / resume
 
 Firmware update over WiFi (no USB). Put the new build at pi/fw/climorph_node.bin first:
-  python nodecmd.py 1 ota <wifi-name> <wifi-password>    one node (try this first)
-  python nodecmd.py 0 ota <wifi-name> <wifi-password>    every node, started 2 s apart
+  python nodecmd.py 1 ota                                one node (try this first), WiFi from .env
+  python nodecmd.py 0 ota                                every node, started 2 s apart
+  python nodecmd.py 1 ota <wifi-name> <wifi-password>    or give the WiFi yourself
 The WiFi must be the one this computer is on; nodes download from this computer.
 
-Use --host 192.168.1.x:8080 when running it from another computer.
+From another computer it talks to CLIMORPH_PI_HOST in .env (or pass --host <PI_IP>:8080).
 """
 import argparse
 import json
 import os
 import socket
 import urllib.request
+
+import climorph_env as env
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -44,7 +47,7 @@ def lan_ip():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="localhost:8080")
+    ap.add_argument("--host", default=env.api_host())
     ap.add_argument("target", help="mechanism number (0 = all) or 'hold'")
     ap.add_argument("words", nargs="+")
     a = ap.parse_args()
@@ -54,6 +57,9 @@ def main():
     if a.target == "hold":
         print(post(a.host, "/api/hold", {"on": a.words[0] == "on"}))
         return
+    if a.words == ["ota"]:
+        a.words += [env.need(env.WIFI_SSID, "CLIMORPH_WIFI_SSID", "<wifi-name>"),
+                    env.need(env.WIFI_PASS, "CLIMORPH_WIFI_PASS", "<wifi-password>")]
     cmd = " ".join(a.words)
     if a.words[0] == "ota" and len(a.words) >= 3 and not a.words[1].startswith("http"):
         fw = os.path.join(HERE, "fw", "climorph_node.bin")

@@ -66,7 +66,7 @@ The wall acts out climate "modes":
 
 ### Raspberry Pi
 - **Raspberry Pi 4, 4 GB**, Pi OS 13 (trixie), labwc desktop, autologin.
-- IP **192.168.1.31** on the local WiFi. SSH user **`pi123`** (ask the owner for the password; it is not written here).
+- IP, SSH user and password are in **`.env`** (not in git – copy `.env.example`). The IP changes per network.
 - Project folder on the Pi: `~/climorph`.
 - `climorph.service` (systemd) starts the controller at boot.
   **It was edited on the Pi to `--port /dev/ttyUSB0`** because the master is plugged into the Pi's USB (CP2102).
@@ -143,7 +143,7 @@ left 40 "too much".
 cd pi
 python climorph.py --port COMx        # master ESP32 on USB
 python climorph.py                    # no hardware, UI only
-# open http://localhost:8080   (or http://192.168.1.31:8080 when the Pi is running)
+# open http://localhost:8080   (or http://<PI_IP>:8080 when the Pi is running)
 ```
 
 ### Talk to nodes
@@ -151,8 +151,8 @@ python climorph.py                    # no hardware, UI only
 python pi/nodecmd.py 3 pose 20 0          # hold down 20 for 10 s
 python pi/nodecmd.py 0 limit 40           # 0 = all nodes
 python pi/nodecmd.py hold on|off          # park the wall flat / resume
-python pi/nodecmd.py 1 ota <ssid> <pass>  # OTA firmware update (try one node first)
-python pi/nodecmd.py --host 192.168.1.31:8080 3 show
+python pi/nodecmd.py 1 ota                # OTA firmware update, WiFi from .env (try one node first)
+python pi/nodecmd.py 3 show               # uses CLIMORPH_PI_HOST from .env
 ```
 Or HTTP: `POST /api/node {"id":3,"cmd":"pose 20 0"}`.
 Node commands: `id, show, pose, pitch, yaw, center, sweep, trim, dir, gain, yawgain, mix, swap, axis, limit, rate,
@@ -210,7 +210,7 @@ smooth, slack, idle (sun|still), sunspeed, stop, reset, oldcal, reboot, ota`.
 1. Copy the whole `climorph` folder, keeping `firmware/build` if you want the builds.
 2. Install Arduino IDE and the ESP32 core **3.3.12**, Python 3 and `pip install pyserial`.
 3. Install the CP210x USB driver if Windows doesn't see the ESP32s.
-4. Laptop on the same WiFi as the Pi → open `http://192.168.1.31:8080`.
+4. Laptop on the same WiFi as the Pi → open `http://<PI_IP>:8080`.
 5. To show the wall without hardware: open `climorph-circle.html` in a browser (it runs its own simulation).
 
 ## 8. Working style with the owner

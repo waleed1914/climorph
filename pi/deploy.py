@@ -1,7 +1,7 @@
 """Copy the UI + controller to the Pi and restart the wall service.
 
-  python pi/deploy.py                    (asks for the Pi password)
-  python pi/deploy.py --host 192.168.1.31 --user pi123
+  python pi/deploy.py                    (Pi address, user, password from .env)
+  python pi/deploy.py --host <PI_IP> --user <PI_USER>
 
 Needs: pip install paramiko
 """
@@ -10,6 +10,8 @@ import getpass
 import os
 
 import paramiko
+
+import climorph_env as env
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -26,10 +28,12 @@ FILES = [  # local path -> path under ~/climorph on the Pi
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="192.168.1.31")
-    ap.add_argument("--user", default="pi123")
+    ap.add_argument("--host", default=env.PI_HOST)
+    ap.add_argument("--user", default=env.PI_USER)
     a = ap.parse_args()
-    pw = os.environ.get("CLIMORPH_PI_PW") or getpass.getpass(f"password for {a.user}@{a.host}: ")
+    env.need(a.host, "CLIMORPH_PI_HOST", "--host")
+    env.need(a.user, "CLIMORPH_PI_USER", "--user")
+    pw = env.PI_PW or getpass.getpass(f"password for {a.user}@{a.host}: ")
 
     ssh = paramiko.SSHClient()
     ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())

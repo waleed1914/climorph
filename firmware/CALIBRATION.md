@@ -2,7 +2,7 @@
 
 **Final run, from 2026-11-27:** all 60 boards are reflashed with fw 2026-11-27a, numbered 1 to 60 again (`python pi/flashnode.py <id>`).
 Angle limits are the same for the whole wall and for every mode: **24° left/right, 25° up/down**, a soft limit on the Pi plus a hard clamp on each node.
-To change them later for every board at once, without reflashing: `python pi/nodecmd.py --host 192.168.1.31:8080 limits <lr> <ud>`.
+To change them later for every board at once, without reflashing: `python pi/nodecmd.py limits <lr> <ud>`.
 The Pi saves them and resends them every 30 s. A board saves them only when they change. Each board also has a servo-travel guard (`limit`, default 50).
 
 The node firmware's defaults are mechanism #1's calibration, so a freshly flashed board starts here.

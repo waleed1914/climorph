@@ -6,7 +6,7 @@
 
 Afterwards it prints the board's settings and adds a row to firmware/CALIBRATION.md.
 Angle limits are NOT baked in per board: change them later for the whole wall with
-    python pi/nodecmd.py --host 192.168.1.31:8080 limits <lr> <ud>
+    python pi/nodecmd.py limits <lr> <ud>
 """
 import argparse
 import datetime

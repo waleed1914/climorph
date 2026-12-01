@@ -14,6 +14,8 @@ import sys
 import time
 import urllib.request as u
 
+import climorph_env as env
+
 A = None
 
 
@@ -76,7 +78,7 @@ def phase(label, settings, secs, ripple=False):
 def main():
     global A
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="192.168.1.31:8080")
+    ap.add_argument("--host", default=env.api_host())
     ap.add_argument("--secs", type=int, default=60)
     ap.add_argument("--expect", type=int, default=60)
     ap.add_argument("--sweep", action="store_true")

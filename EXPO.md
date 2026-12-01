@@ -2,26 +2,31 @@
 
 **Last updated: 2026-12-02.** For full project history and node details read `HANDOFF.md`.
 
-> This repo is **private**. Keep it private while the access details below are filled in.
-
 ---
 
-## 1. Access details (fill these in at the venue)
+## 1. Access details → `.env` (never committed)
 
-| What | Value |
+All passwords, the Pi's IP and the SSH user live in a **`.env`** file in the repo folder. It is in `.gitignore`,
+so it never goes to GitHub. On each laptop:
+
+```
+copy .env.example .env        (Windows)   |   cp .env.example .env   (Mac/Linux)
+```
+then fill in `.env`:
+
+| Key | What |
 |---|---|
-| Expo WiFi name (SSID) | `__________` |
-| Expo WiFi password | `__________` |
-| Pi IP at the expo | `__________` (workshop IP was 192.168.1.31 – **it will change on a new network**) |
-| Pi SSH user | `pi123` |
-| Pi SSH password | `__________` |
-| Backup: phone hotspot SSID / password | `__________` |
-| Remote access (optional Tailscale, section 8) | Pi Tailscale IP `__________` |
+| `CLIMORPH_PI_HOST` | Pi IP on the current network – **changes at the expo** |
+| `CLIMORPH_PI_USER` / `CLIMORPH_PI_PW` | Pi SSH login |
+| `CLIMORPH_WIFI_SSID` / `CLIMORPH_WIFI_PASS` | 2.4 GHz WiFi for node OTA updates |
+| `EXPO_WIFI_*`, `HOTSPOT_*`, `PI_TAILSCALE_IP` | Notes for you (not used by the tools) |
+
+All `pi/*.py` tools read `.env` automatically, so `--host` / passwords are not needed on the command line.
 
 **Find the Pi's new IP:** on the Pi touch screen open a terminal and run `hostname -I`, or check the router's
 client list, or try `ping climorph.local` / `ping raspberrypi.local` from the laptop.
 
-> The node firmware OTA (`ota <ssid> <pass>`) also needs a **2.4 GHz** WiFi. Many expo networks are 5 GHz-only or
+> The node firmware OTA (`nodecmd.py <id> ota`) also needs a **2.4 GHz** WiFi. Many expo networks are 5 GHz-only or
 > have a login page – bring a phone hotspot set to 2.4 GHz as a backup.
 
 ---
@@ -33,7 +38,7 @@ git clone https://github.com/waleed1914/climorph.git
 cd climorph
 pip install pyserial paramiko esptool
 ```
-(Ask the owner for GitHub access – the repo is private. Log in with `gh auth login` or a GitHub token.)
+Then create `.env` (section 1).
 
 Optional, only for flashing ESP32s: Arduino IDE + ESP32 core **3.3.12** + CP210x USB driver (see `HANDOFF.md` §4).
 
@@ -44,12 +49,11 @@ Optional, only for flashing ESP32s: Arduino IDE + ESP32 core **3.3.12** + CP210x
 Laptop on the **same WiFi as the Pi**:
 
 ```
-python pi/expo_check.py --host <PI_IP>              # quick: controller, master link, nodes online, mode
-python pi/expo_check.py --host <PI_IP> --ssh        # full: + service, logs, CPU temp, disk, USB, file sync
-python pi/expo_check.py --host <PI_IP> --watch 10   # keep watching every 10 s
+python pi/expo_check.py              # quick: controller, master link, nodes online, mode
+python pi/expo_check.py --ssh        # full: + service, logs, CPU temp, disk, USB, file sync
+python pi/expo_check.py --watch 10   # keep watching every 10 s
 ```
-Tip: `set CLIMORPH_PI_HOST=<PI_IP>` and `set CLIMORPH_PI_PW=<password>` (PowerShell: `$env:CLIMORPH_PI_HOST="..."`)
-so you don't type them every time.
+(Pi address and login come from `.env`; `--host <PI_IP>` overrides it.)
 
 What the output means:
 
@@ -70,7 +74,7 @@ The main UI page only opens on the **Pi's own screen** (by design). Other laptop
 
 ## 4. Logs
 
-From the laptop (`ssh pi123@<PI_IP>`), or a terminal on the Pi screen:
+From the laptop (`ssh <PI_USER>@<PI_IP>`, values from `.env`), or a terminal on the Pi screen:
 
 ```
 journalctl -u climorph -f                     # live log (Ctrl+C to stop)
@@ -83,7 +87,7 @@ curl localhost:8080/api/state                 # raw state (link.alive = nodes on
 Look for: `nodes online: [...]  +[x]` / `lost [x]` (node came / went), `cannot open /dev/ttyUSB0` (master missing),
 `write failed`, `Traceback` (controller crashed – systemd restarts it after 2 s).
 
-Single node detail: `python pi/nodecmd.py --host <PI_IP>:8080 <id> show` (firmware version, calibration, limits).
+Single node detail: `python pi/nodecmd.py <id> show` (firmware version, calibration, limits).
 
 ---
 
@@ -93,8 +97,8 @@ Single node detail: `python pi/nodecmd.py --host <PI_IP>:8080 <id> show` (firmwa
 
 ```
 git pull                                   # 1. laptop gets the latest
-python pi/expo_check.py --host <PI_IP> --ssh   # 2. "Pi files match this laptop's repo"?
-python pi/deploy.py --host <PI_IP>         # 3. if not: copy repo files to the Pi + restart
+python pi/expo_check.py --ssh                 # 2. "Pi files match this laptop's repo"?
+python pi/deploy.py                        # 3. if not: copy repo files to the Pi + restart
 ```
 After changing anything:
 ```
@@ -143,9 +147,9 @@ Install the **CP210x USB driver** if Windows shows no COM port. Plug in **one** 
 |---|---|
 | **Node (slave)** – replacing a board | `python firmware/flash.py node <id>` → flashes, sets the id, adds a row to `firmware/CALIBRATION.md` (push it) |
 | **Node** – same board, just bad firmware | `python firmware/flash.py node <id> --keep-id` → keeps its saved id + calibration |
-| **All nodes** – firmware update without unplugging | Pi on a **2.4 GHz** WiFi: `python pi/nodecmd.py --host <PI_IP>:8080 1 ota <ssid> <pass>` (test one), then `0 ota ...` |
+| **All nodes** – firmware update without unplugging | Pi on a **2.4 GHz** WiFi: `python pi/nodecmd.py 1 ota` (test one), then `python pi/nodecmd.py 0 ota` – WiFi from `.env` |
 | **Master** | Unplug from the Pi → laptop → `python firmware/flash.py master` → back to the Pi → `sudo systemctl restart climorph` |
-| **UI / Pi software** | `git pull` then `python pi/deploy.py --host <PI_IP>` (copies `climorph-circle.html` + Python, restarts) |
+| **UI / Pi software** | `git pull` then `python pi/deploy.py` (copies `climorph-circle.html` + Python, restarts) |
 | **Pi SD card dead** | New SD with Pi OS → `git clone` the repo to `~/climorph` → `bash pi/setup_pi.sh` → reboot |
 
 If flashing says *Connecting...* and fails: hold the **BOOT** button on the ESP32 until it starts writing, or try another USB cable (charge-only cables don't work).
@@ -167,7 +171,7 @@ The steps above need the laptop on the same network as the Pi. To check from any
 # on the Pi (needs internet once)
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
-tailscale ip -4          # write this IP in section 1
+tailscale ip -4          # put this IP in .env (PI_TAILSCALE_IP)
 ```
 Then from any laptop with Tailscale: `python pi/expo_check.py --host <tailscale-ip> --ssh`.
 Works through expo WiFi and phone hotspots without router settings. Do this **before** the expo while you have the Pi on hand.
