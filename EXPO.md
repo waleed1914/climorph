@@ -31,7 +31,7 @@ client list, or try `ping climorph.local` / `ping raspberrypi.local` from the la
 ```
 git clone https://github.com/waleed1914/climorph.git
 cd climorph
-pip install pyserial paramiko
+pip install pyserial paramiko esptool
 ```
 (Ask the owner for GitHub access – the repo is private. Log in with `gh auth login` or a GitHub token.)
 
@@ -134,7 +134,31 @@ Other sync points to watch:
 
 ---
 
-## 7. Optional: check it over the internet (not on the expo WiFi)
+## 7. Something failed – reflash from the laptop
+
+Everything needed is in the repo; no Arduino IDE required. One-time: `pip install esptool pyserial`.
+Install the **CP210x USB driver** if Windows shows no COM port. Plug in **one** ESP32 at a time.
+
+| What failed | Do this |
+|---|---|
+| **Node (slave)** – replacing a board | `python firmware/flash.py node <id>` → flashes, sets the id, adds a row to `firmware/CALIBRATION.md` (push it) |
+| **Node** – same board, just bad firmware | `python firmware/flash.py node <id> --keep-id` → keeps its saved id + calibration |
+| **All nodes** – firmware update without unplugging | Pi on a **2.4 GHz** WiFi: `python pi/nodecmd.py --host <PI_IP>:8080 1 ota <ssid> <pass>` (test one), then `0 ota ...` |
+| **Master** | Unplug from the Pi → laptop → `python firmware/flash.py master` → back to the Pi → `sudo systemctl restart climorph` |
+| **UI / Pi software** | `git pull` then `python pi/deploy.py --host <PI_IP>` (copies `climorph-circle.html` + Python, restarts) |
+| **Pi SD card dead** | New SD with Pi OS → `git clone` the repo to `~/climorph` → `bash pi/setup_pi.sh` → reboot |
+
+If flashing says *Connecting...* and fails: hold the **BOOT** button on the ESP32 until it starts writing, or try another USB cable (charge-only cables don't work).
+
+Committed binaries: `firmware/bin/master/` and `firmware/bin/node/` (`VERSION.txt` says which firmware and commit).
+The live UI file is **`climorph-circle.html`** (the other `.html` files are older designs / references).
+
+**After changing firmware source:** `python firmware/flash.py build` (needs Arduino IDE + ESP32 core 3.3.12)
+→ updates `firmware/bin/` and `pi/fw/climorph_node.bin` → commit + push → `pi/deploy.py`.
+
+---
+
+## 8. Optional: check it over the internet (not on the expo WiFi)
 
 The steps above need the laptop on the same network as the Pi. To check from anywhere, install **Tailscale**
 (free) on the Pi and the laptop, logged into the same account:

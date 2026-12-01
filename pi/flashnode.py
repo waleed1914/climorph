@@ -55,19 +55,27 @@ def main():
     ap.add_argument("id", type=int)
     ap.add_argument("--port")
     ap.add_argument("--build", action="store_true")
+    ap.add_argument("--no-flash", action="store_true", help="board already flashed (firmware/flash.py): only set id + log")
     a = ap.parse_args()
     if not 1 <= a.id <= 60:
         sys.exit("id must be 1..60")
     port = a.port or find_port()
 
-    if a.build or not os.path.exists(os.path.join(BUILD, "climorph_node.ino.bin")):
-        subprocess.run([CLI, "compile", "--fqbn", "esp32:esp32:esp32", "--output-dir", BUILD, SKETCH], check=True)
-    print(f"flashing node {a.id} on {port} ...", flush=True)
-    r = subprocess.run([CLI, "upload", "--fqbn", "esp32:esp32:esp32:UploadSpeed=115200", "-p", port,
-                        "--input-dir", BUILD, SKETCH], capture_output=True, text=True)
-    if r.returncode:
-        print(r.stdout[-1500:], r.stderr[-1500:])
-        sys.exit("upload FAILED - hold BOOT while it connects, or try another cable")
+    if a.no_flash:
+        pass
+    elif not os.path.exists(CLI):   # no Arduino IDE on this laptop: use the committed binaries
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "firmware", "flash.py"), "node", "--keep-id", "--port", port])
+        if r.returncode:
+            sys.exit(r.returncode)
+    else:
+        if a.build or not os.path.exists(os.path.join(BUILD, "climorph_node.ino.bin")):
+            subprocess.run([CLI, "compile", "--fqbn", "esp32:esp32:esp32", "--output-dir", BUILD, SKETCH], check=True)
+        print(f"flashing node {a.id} on {port} ...", flush=True)
+        r = subprocess.run([CLI, "upload", "--fqbn", "esp32:esp32:esp32:UploadSpeed=115200", "-p", port,
+                            "--input-dir", BUILD, SKETCH], capture_output=True, text=True)
+        if r.returncode:
+            print(r.stdout[-1500:], r.stderr[-1500:])
+            sys.exit("upload FAILED - hold BOOT while it connects, or try another cable")
 
     time.sleep(2.5)
     s = console(port)

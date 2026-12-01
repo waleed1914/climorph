@@ -1,0 +1,1 @@
+node fw 2026-11-27f, built from commit fc5d33c (+ any uncommitted changes), core esp32 3.3.12

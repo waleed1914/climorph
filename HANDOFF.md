@@ -47,6 +47,8 @@ The wall acts out climate "modes":
 | `pi/engine.py` | Python port of the HTML motion (sun, wind, rain, heat, visitor, compose). **Keep it in sync with the HTML.** |
 | `pi/link.py` | Serial framing to the master (`A5 5A type len payload crc8`). |
 | `pi/nodecmd.py` | Sends a test or calibration command to one node (or all) through the running controller. |
+| `firmware/flash.py` | Flash master/node from any laptop with only `esptool` (prebuilt bins in `firmware/bin/`); `build` recompiles both and refreshes the bins. |
+| `firmware/bin/` | Committed ready-to-flash binaries for master and node (see `VERSION.txt`). |
 | `pi/expo_check.py` | Health check from any laptop: controller, master link, nodes online; `--ssh` adds service, logs, temp, disk, repo-vs-Pi file sync. |
 | `pi/deploy.py` | Copies the UI and Python files to the Pi and restarts `climorph.service` (`python pi/deploy.py`, asks for the password). Screens reload by themselves when the UI file changes. |
 | `pi/setup_pi.sh` | One-time Pi setup (packages, UART, systemd service, kiosk autostart). |

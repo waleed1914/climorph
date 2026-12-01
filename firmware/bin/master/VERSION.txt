@@ -1,0 +1,1 @@
+master fw (no FW_VERSION in sketch), built from commit fc5d33c (+ any uncommitted changes), core esp32 3.3.12
