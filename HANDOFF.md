@@ -1,6 +1,6 @@
 # CLIMORPH – Project Handoff
 
-**Last updated: 2026-11-27.** Read this file first. Then read `README.md` (architecture, wiring, protocol) and
+**Last updated: 2026-12-02.** Read this file first. **For the expo (access, health check, logs, sync) read `EXPO.md`.** Then read `README.md` (architecture, wiring, protocol) and
 `firmware/CALIBRATION.md` (servo calibration values).
 
 ---
@@ -47,6 +47,7 @@ The wall acts out climate "modes":
 | `pi/engine.py` | Python port of the HTML motion (sun, wind, rain, heat, visitor, compose). **Keep it in sync with the HTML.** |
 | `pi/link.py` | Serial framing to the master (`A5 5A type len payload crc8`). |
 | `pi/nodecmd.py` | Sends a test or calibration command to one node (or all) through the running controller. |
+| `pi/expo_check.py` | Health check from any laptop: controller, master link, nodes online; `--ssh` adds service, logs, temp, disk, repo-vs-Pi file sync. |
 | `pi/deploy.py` | Copies the UI and Python files to the Pi and restarts `climorph.service` (`python pi/deploy.py`, asks for the password). Screens reload by themselves when the UI file changes. |
 | `pi/setup_pi.sh` | One-time Pi setup (packages, UART, systemd service, kiosk autostart). |
 | `pi/run_screen.sh` | Opens the UI full-screen (Chromium kiosk) on the Pi. |
@@ -67,7 +68,7 @@ The wall acts out climate "modes":
 - Project folder on the Pi: `~/climorph`.
 - `climorph.service` (systemd) starts the controller at boot.
   **It was edited on the Pi to `--port /dev/ttyUSB0`** because the master is plugged into the Pi's USB (CP2102).
-  The repo copy of `setup_pi.sh` still says `/dev/serial0`. **If you re-run setup_pi.sh, fix the port again.**
+  Since 2026-12-02 `setup_pi.sh` also uses `/dev/ttyUSB0` (override with `MASTER_PORT=/dev/serial0`).
 - Chromium kiosk autostarts with `http://localhost:8080/?lite` (`--password-store=basic` added to stop a keyring prompt).
 - Reboot it with `sudo reboot` **in the foreground** over SSH; a backgrounded one dies when SSH closes.
 - Useful: `systemctl status climorph`, `journalctl -u climorph -f`, `curl localhost:8080/api/state`
@@ -196,7 +197,7 @@ smooth, slack, idle (sun|still), sunspeed, stop, reset, oldcal, reboot, ota`.
 4. **Calibrate nodes 2–8** (`firmware/CALIBRATION.md` quick check) and add a row for each to the table.
 5. **Flash and calibrate nodes 9–60** (`id n`, 2-minute check, table row each).
 6. Put firmware **2026-11-25a** on all nodes: **OTA test** on one node first (needs the 2.4 GHz WiFi), then `0 ota`.
-7. Update `setup_pi.sh` to `--port /dev/ttyUSB0` and fix the README (Pi 4, master on USB).
+7. ~~Update `setup_pi.sh` to `--port /dev/ttyUSB0`~~ (done 2026-12-02). Fix the README (Pi 4, master on USB).
 8. Optional: save "hold" across a restart. A **SYNC** test mode (all disks identical, no per-position lag) was offered and is undecided.
 9. Final: full 60-node run of every mode, check power supply and heat, and a long soak test.
 

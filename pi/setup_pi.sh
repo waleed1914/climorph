@@ -31,7 +31,7 @@ After=network.target
 [Service]
 User=$USER_NAME
 WorkingDirectory=$DIR/pi
-ExecStart=/usr/bin/python3 $DIR/pi/climorph.py --port /dev/serial0
+ExecStart=/usr/bin/python3 $DIR/pi/climorph.py --port ${MASTER_PORT:-/dev/ttyUSB0}
 Restart=always
 RestartSec=2
 
